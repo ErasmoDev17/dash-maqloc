@@ -83,7 +83,7 @@ npm.cmd run deploy:worker
 Guarde a URL retornada, por exemplo:
 
 ```text
-https://dash-maqloc-api.SUA-CONTA.workers.dev
+https://dash-maqloc.SUA-CONTA.workers.dev
 ```
 
 ## Publicar o Frontend no Pages
@@ -97,7 +97,7 @@ Como o repositorio esta no GitHub, no painel Cloudflare:
 5. Adicione a variavel de ambiente:
 
 ```text
-VITE_API_URL=https://dash-maqloc-api.SUA-CONTA.workers.dev/api
+VITE_API_URL=https://dash-maqloc.SUA-CONTA.workers.dev/api
 ```
 
 6. Clique em **Save and Deploy**.
@@ -152,8 +152,8 @@ A rota `PATCH /api/leads/:id/status` tambem exige esse header, pois altera dados
 No HTTP Request do n8n, use a URL do Worker:
 
 ```text
-POST https://dash-maqloc-api.SUA-CONTA.workers.dev/api/ingest/n8n/lead
-POST https://dash-maqloc-api.SUA-CONTA.workers.dev/api/ingest/n8n/metric
+POST https://dash-maqloc.SUA-CONTA.workers.dev/api/ingest/n8n/lead
+POST https://dash-maqloc.SUA-CONTA.workers.dev/api/ingest/n8n/metric
 ```
 
 Configure o header:
