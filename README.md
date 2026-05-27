@@ -165,6 +165,8 @@ Content-Type = application/json
 
 Payloads de exemplo estao em `docs/n8n-payloads.md`.
 
+Para importar os dados historicos ja existentes no Supabase para o D1, siga `docs/migracao-supabase-d1.md`.
+
 ## Seguranca
 
 O dashboard exibe nomes e telefones. Antes de usar dados reais em producao, proteja o projeto Pages e a URL do Worker com uma politica do **Cloudflare Access**, permitindo acesso somente a usuarios autorizados da Maqloc.

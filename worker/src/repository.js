@@ -57,6 +57,7 @@ export async function upsertLead(db, payload) {
   }
 
   const now = new Date().toISOString();
+  const createdAt = normalizeTimestamp(payload.created_at || payload.data || payload.date_time) || now;
   const id = lead.external_id ? `${lead.origem}:${lead.external_id}` : crypto.randomUUID();
 
   await db.prepare(`
@@ -82,7 +83,7 @@ export async function upsertLead(db, payload) {
   `).bind(
     id, lead.nome, lead.telefone, lead.email, lead.origem, lead.origem_detalhe, lead.status,
     lead.campanha_id, lead.adset_id, lead.ad_id, lead.chatwoot_conversation_id, lead.chatwoot_url,
-    lead.responded ? 1 : 0, lead.external_id, JSON.stringify(payload), now, now
+    lead.responded ? 1 : 0, lead.external_id, JSON.stringify(payload), createdAt, now
   ).run();
 
   return db.prepare('SELECT * FROM leads WHERE id = ?').bind(id).first();
@@ -211,6 +212,12 @@ function normalizePlatform(value) {
   if (text.includes('facebook') || text.includes('instagram') || text.includes('meta')) return 'meta';
   if (text.includes('google')) return 'google';
   return 'organico';
+}
+
+function normalizeTimestamp(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 function httpError(status, message) {
