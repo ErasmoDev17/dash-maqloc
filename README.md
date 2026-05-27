@@ -1,9 +1,8 @@
 # Maqloc | Dashboard de Campanhas e Leads
 
-Dashboard React para campanhas e leads do WhatsApp, preparado para publicar na Cloudflare:
+Dashboard React para campanhas e leads do WhatsApp, publicado como uma aplicacao segura na Cloudflare:
 
-- Frontend: Cloudflare Pages.
-- API: Cloudflare Workers.
+- Frontend e API: Cloudflare Workers Static Assets.
 - Banco: Cloudflare D1.
 - Integracoes: n8n e Chatwoot.
 
@@ -64,43 +63,49 @@ npx.cmd wrangler secret put INGEST_API_TOKEN
 
 `INGEST_API_TOKEN` e o token que o n8n enviara no header `Authorization`.
 
-### 5. Publicar a API Worker
+### 5. Publicar a aplicacao Worker
 
-O frontend Pages publicado esta autorizado no Worker por CORS:
-
-```json
-"CORS_ORIGIN": "https://dash-maqloc.pages.dev"
-```
-
-Depois publique:
+O Worker publica o frontend compilado em `dist` e atende a API em `/api/*` no mesmo dominio. Publique:
 
 ```powershell
 npm.cmd run deploy:worker
 ```
 
-Guarde a URL retornada, por exemplo:
+URL oficial:
 
 ```text
-https://dash-maqloc.SUA-CONTA.workers.dev
+https://dash-maqloc.erasmoads17.workers.dev
 ```
 
-## Publicar o Frontend no Pages
+## Login Com Cloudflare Access
 
-Como o repositorio esta no GitHub, no painel Cloudflare:
+Proteja a URL oficial do Worker com login por codigo enviado ao e-mail:
 
-1. Entre em **Workers & Pages** > **Create application** > **Pages**.
-2. Importe `ErasmoDev17/dash-maqloc`.
-3. Configure `npm run build` como build command.
-4. Configure `dist` como build output directory.
-5. Adicione a variavel de ambiente:
+1. Entre em **Zero Trust** > **Settings** > **Authentication** > **Login methods**.
+2. Adicione o provedor **One-time PIN**.
+3. Entre em **Access** > **Applications** > **Add an application** > **Self-hosted**.
+4. Configure:
 
 ```text
-VITE_API_URL=https://dash-maqloc.SUA-CONTA.workers.dev/api
+Application name: Dashboard Maqloc
+Domain: dash-maqloc.erasmoads17.workers.dev
+Path: deixe vazio
+Session duration: 24 hours
 ```
 
-6. Clique em **Save and Deploy**.
+5. Crie a politica **Usuarios Maqloc autorizados**, acao **Allow**, incluindo somente:
 
-O Pages reconstrui o frontend em cada push para a branch principal.
+```text
+erasmoads17@gmail.com
+joelma.bezerra@maqloc.com.br
+f.felipe1411@gmail.com
+```
+
+6. Selecione **One-time PIN** como metodo de login e salve.
+
+A URL Pages antiga nao deve ser divulgada nem usada com dados reais; o dashboard protegido passa a ser a URL do Worker.
+
+Quando o Access estiver ativo, o n8n devera usar um **Service Token** do Cloudflare Access nos headers `CF-Access-Client-Id` e `CF-Access-Client-Secret`, alem do `Authorization: Bearer SEU_INGEST_API_TOKEN`.
 
 ## Desenvolvimento Local com D1
 
@@ -167,7 +172,7 @@ Para importar os dados historicos ja existentes no Supabase para o D1, siga `doc
 
 ## Seguranca
 
-O dashboard exibe nomes e telefones. Antes de usar dados reais em producao, proteja o projeto Pages e a URL do Worker com uma politica do **Cloudflare Access**, permitindo acesso somente a usuarios autorizados da Maqloc.
+O dashboard exibe nomes e telefones. Proteja a URL unica do Worker com Cloudflare Access antes de popular dados reais no D1.
 
 ## Observacao
 
