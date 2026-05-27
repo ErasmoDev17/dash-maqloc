@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dash-maqloc-api",
+  "main": "worker/src/index.js",
+  "compatibility_date": "2026-05-27",
+  "vars": {
+    "CORS_ORIGIN": "http://localhost:5173"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dash-maqloc-db",
+      "database_id": "2550ebd7-b09d-4dd3-ac00-36e6db79cfcf",
+      "migrations_dir": "worker/migrations"
+    }
+  ]
+}

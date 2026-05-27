@@ -6,14 +6,22 @@ export default [
     ignores: ['dist/**', 'node_modules/**']
   },
   {
-    files: ['src/**/*.{js,jsx}', 'server/**/*.js'],
+    files: ['src/**/*.{js,jsx}', 'server/**/*.js', 'worker/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true
+        }
+      },
       globals: {
         console: 'readonly',
         process: 'readonly',
         fetch: 'readonly',
+        URL: 'readonly',
+        Response: 'readonly',
+        crypto: 'readonly',
         document: 'readonly',
         setInterval: 'readonly',
         clearInterval: 'readonly'

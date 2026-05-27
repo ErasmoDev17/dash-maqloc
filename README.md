@@ -1,86 +1,137 @@
 # Maqloc | Dashboard de Campanhas e Leads
 
-Sistema fullstack para monitorar campanhas de Meta Ads, Google Ads e leads capturados via WhatsApp/Chatwoot em tempo real.
+Dashboard React para campanhas e leads do WhatsApp, preparado para publicar na Cloudflare:
+
+- Frontend: Cloudflare Pages.
+- API: Cloudflare Workers.
+- Banco: Cloudflare D1.
+- Integracoes: n8n e Chatwoot.
 
 ## Estrutura
 
 ```text
-.
-|-- server/                  # API Node.js + Express
-|   |-- index.js
-|   |-- services/
-|   `-- utils/
-|-- src/                     # Frontend React + Tailwind
-|   |-- components/
-|   |-- services/
-|   `-- utils/
-|-- supabase/
-|   |-- schema.sql           # tabelas, constraints, triggers e views
-|   |-- leads.sql            # compatibilidade com fluxo n8n original
-|   `-- examples.sql         # queries úteis para análise
-|-- n8n/
-|   `-- save-lead-supabase.workflow.json
-|-- docs/
-|   `-- n8n-payloads.md
-`-- .env.example
+src/                       Frontend React + Tailwind
+worker/src/                API Cloudflare Worker
+worker/migrations/         Schema versionado do D1
+server/                    API Node anterior para desenvolvimento legado
+n8n/                       Workflow e integracoes
+wrangler.jsonc             Configuracao do Worker e binding D1
 ```
 
-## Funcionalidades
+## Dashboard
 
-- Dashboard com tema escuro padrão e tema claro opcional.
-- Filtros por período e plataforma.
-- KPIs: investimento, leads, CPL, receita, ROAS e taxa de conversão.
-- Gráfico de evolução com CPA, ROAS e conversas.
-- Funil: impressões, cliques, conversas, qualificados e agendamentos.
-- Top 10 anúncios separados por Meta Ads e Google Ads.
-- Contatos recentes com status, origem, resposta e link do Chatwoot.
-- Polling automático a cada 7 segundos.
-- API preparada para receber payloads do n8n.
-- Supabase com constraints para upsert e evitar duplicidade.
+- KPIs de investimento, leads, CPL, receita, ROAS e conversao.
+- Evolucao, funil, top anuncios Meta/Google e contatos recentes.
+- Leads organicos vindos do WhatsApp.
+- Atualizacao automatica a cada 7 segundos.
 
-## Como rodar localmente
+## Preparar Cloudflare
 
-1. Instale dependências:
-
-```bash
-npm install
-```
-
-2. Copie o ambiente:
-
-```bash
-cp .env.example .env
-```
-
-No Windows PowerShell:
+### 1. Instalar dependencias e autenticar
 
 ```powershell
-Copy-Item .env.example .env
+npm.cmd install
+npx.cmd wrangler login
 ```
 
-3. Configure Supabase e Chatwoot no `.env`.
+### 2. Banco D1 configurado
 
-Sem essas variáveis, a aplicação roda com dados mock para validação visual.
+O banco `dash-maqloc-db` ja esta conectado ao Worker pelo binding `DB` em `wrangler.jsonc`.
 
-4. Execute o SQL no Supabase:
+### 3. Criar as tabelas
+
+Para o banco remoto da Cloudflare:
+
+```powershell
+npm.cmd run db:migrate:remote
+```
+
+O schema cria:
+
+- `leads`
+- `campaign_metrics`
+
+As migrations ficam em `worker/migrations/0001_init.sql`.
+
+### 4. Configurar secrets do Worker
+
+Nunca coloque tokens reais em `wrangler.jsonc` ou no GitHub. Configure-os como secrets:
+
+```powershell
+npx.cmd wrangler secret put CHATWOOT_BASE_URL
+npx.cmd wrangler secret put CHATWOOT_ACCOUNT_ID
+npx.cmd wrangler secret put CHATWOOT_API_ACCESS_TOKEN
+npx.cmd wrangler secret put INGEST_API_TOKEN
+```
+
+`INGEST_API_TOKEN` e o token que o n8n enviara no header `Authorization`.
+
+### 5. Publicar a API Worker
+
+Em `wrangler.jsonc`, troque `CORS_ORIGIN` pela URL final do Pages, por exemplo:
+
+```json
+"CORS_ORIGIN": "https://dash-maqloc.pages.dev"
+```
+
+Depois publique:
+
+```powershell
+npm.cmd run deploy:worker
+```
+
+Guarde a URL retornada, por exemplo:
 
 ```text
-supabase/schema.sql
+https://dash-maqloc-api.SUA-CONTA.workers.dev
 ```
 
-5. Inicie frontend e backend:
+## Publicar o Frontend no Pages
 
-```bash
-npm run dev
+Como o repositorio esta no GitHub, no painel Cloudflare:
+
+1. Entre em **Workers & Pages** > **Create application** > **Pages**.
+2. Importe `ErasmoDev17/dash-maqloc`.
+3. Configure `npm run build` como build command.
+4. Configure `dist` como build output directory.
+5. Adicione a variavel de ambiente:
+
+```text
+VITE_API_URL=https://dash-maqloc-api.SUA-CONTA.workers.dev/api
 ```
 
-URLs padrão:
+6. Clique em **Save and Deploy**.
+
+O Pages reconstrui o frontend em cada push para a branch principal.
+
+## Desenvolvimento Local com D1
+
+Copie os arquivos locais de configuracao:
+
+```powershell
+Copy-Item .dev.vars.example .dev.vars
+Copy-Item .env.local.example .env.local
+```
+
+Edite `.dev.vars` com tokens de teste. Depois, em dois terminais:
+
+```powershell
+npm.cmd run db:migrate:local
+npm.cmd run dev:worker
+```
+
+```powershell
+npm.cmd run dev:web
+```
+
+URLs locais:
 
 - Frontend: `http://localhost:5173`
-- API: `http://localhost:3333/api`
+- Worker API: `http://localhost:8787/api`
 
-## Endpoints principais
+## Rotas da API Worker
 
+- `GET /api/health`
 - `GET /api/dashboard?period=7d&platform=all`
 - `GET /api/leads/recent`
 - `PATCH /api/leads/:id/status`
@@ -88,25 +139,36 @@ URLs padrão:
 - `POST /api/ingest/n8n/lead`
 - `POST /api/ingest/n8n/metric`
 
-## Supabase
+As rotas `POST /api/ingest/n8n/*` exigem:
 
-Execute `supabase/schema.sql` para criar:
+```http
+Authorization: Bearer SEU_INGEST_API_TOKEN
+```
 
-- `clients`
-- `leads`
-- `campaign_metrics`
-- `v_campaign_daily_summary`
-- `v_leads_daily_summary`
-
-Consultas prontas ficam em `supabase/examples.sql`.
+A rota `PATCH /api/leads/:id/status` tambem exige esse header, pois altera dados.
 
 ## n8n
 
-O fluxo existente `n8n/save-lead-supabase.workflow.json` continua disponível para salvar leads direto no Supabase.
+No HTTP Request do n8n, use a URL do Worker:
 
-Para a arquitetura completa, o n8n também pode enviar dados para:
+```text
+POST https://dash-maqloc-api.SUA-CONTA.workers.dev/api/ingest/n8n/lead
+POST https://dash-maqloc-api.SUA-CONTA.workers.dev/api/ingest/n8n/metric
+```
 
-- `POST /api/ingest/n8n/lead`
-- `POST /api/ingest/n8n/metric`
+Configure o header:
 
-Veja exemplos e código de normalização em `docs/n8n-payloads.md`.
+```text
+Authorization = Bearer SEU_INGEST_API_TOKEN
+Content-Type = application/json
+```
+
+Payloads de exemplo estao em `docs/n8n-payloads.md`.
+
+## Seguranca
+
+O dashboard exibe nomes e telefones. Antes de usar dados reais em producao, proteja o projeto Pages e a URL do Worker com uma politica do **Cloudflare Access**, permitindo acesso somente a usuarios autorizados da Maqloc.
+
+## Observacao
+
+A integracao antiga com Supabase permanece na pasta `server/` apenas para referencia/compatibilidade local. Em producao na Cloudflare, o frontend consulta o Worker e os dados ficam no D1.

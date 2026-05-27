@@ -10,7 +10,14 @@ Fluxo recomendado:
 
 ## Payload de lead
 
-Envie para `POST http://localhost:3333/api/ingest/n8n/lead`.
+Envie localmente para `POST http://localhost:8787/api/ingest/n8n/lead` ou, em producao, para a URL do Cloudflare Worker.
+
+Configure os headers no node HTTP Request:
+
+```text
+Authorization: Bearer SEU_INGEST_API_TOKEN
+Content-Type: application/json
+```
 
 ```json
 {
@@ -32,7 +39,7 @@ Para evitar duplicidade, use `external_id` quando existir. Se não houver, o ban
 
 ## Payload de métricas
 
-Envie para `POST http://localhost:3333/api/ingest/n8n/metric`.
+Envie localmente para `POST http://localhost:8787/api/ingest/n8n/metric` ou, em producao, para a URL do Cloudflare Worker, usando os mesmos headers de autorizacao.
 
 ```json
 {
@@ -56,7 +63,7 @@ Envie para `POST http://localhost:3333/api/ingest/n8n/metric`.
 }
 ```
 
-A constraint `platform, campaign_id, adset_id, ad_id, keyword, date` permite atualizar a mesma linha diária sem duplicar.
+A constraint `platform, campaign_id, adset_id, ad_id, keyword, date` no D1 permite atualizar a mesma linha diaria sem duplicar.
 
 ## Code node para normalizar telefone
 
