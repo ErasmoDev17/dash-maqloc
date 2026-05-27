@@ -26,8 +26,9 @@ export function getRecentLeads() {
   return request('/leads/recent');
 }
 
-export function getChatwootConversations() {
-  return request('/chatwoot/conversations');
+export function getChatwootConversations(params = {}) {
+  const search = new URLSearchParams(params).toString();
+  return request(`/chatwoot/conversations${search ? `?${search}` : ''}`);
 }
 
 export function updateLeadStatus(id, status) {

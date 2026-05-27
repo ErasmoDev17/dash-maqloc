@@ -36,7 +36,7 @@ export default {
       }
 
       if (request.method === 'GET' && url.pathname === '/api/chatwoot/conversations') {
-        return json(await getChatwootConversations(env), 200, origin);
+        return json(await getChatwootConversations(env, url.searchParams.get('inboxId')), 200, origin);
       }
 
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/lead') {
@@ -56,25 +56,37 @@ export default {
   }
 };
 
-async function getChatwootConversations(env) {
+async function getChatwootConversations(env, inboxId) {
   if (!env.CHATWOOT_BASE_URL || !env.CHATWOOT_ACCOUNT_ID || !env.CHATWOOT_API_ACCESS_TOKEN) {
-    return { configured: false, conversations: [] };
+    return { configured: false, conversations: [], inboxes: [] };
   }
 
-  const response = await fetch(
-    `${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}/conversations?status=open`,
-    { headers: { api_access_token: env.CHATWOOT_API_ACCESS_TOKEN } }
-  );
+  const headers = { api_access_token: env.CHATWOOT_API_ACCESS_TOKEN };
+  const query = new URLSearchParams({ status: 'open' });
+  if (inboxId) query.set('inbox_id', inboxId);
 
-  if (!response.ok) {
-    const error = new Error(`Chatwoot respondeu ${response.status}.`);
+  const [conversationsResponse, inboxesResponse] = await Promise.all([
+    fetch(`${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}/conversations?${query}`, { headers }),
+    fetch(`${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}/inboxes`, { headers })
+  ]);
+
+  if (!conversationsResponse.ok || !inboxesResponse.ok) {
+    const error = new Error(`Chatwoot respondeu ${conversationsResponse.status}/${inboxesResponse.status}.`);
     error.status = 502;
     throw error;
   }
 
-  const result = await response.json();
+  const [result, inboxResult] = await Promise.all([conversationsResponse.json(), inboxesResponse.json()]);
+  const rawInboxes = Array.isArray(inboxResult) ? inboxResult : (inboxResult.payload || inboxResult.data?.payload || []);
+  const inboxes = rawInboxes.map((inbox) => ({
+    id: inbox.id,
+    name: inbox.name,
+    channelType: inbox.channel_type
+  }));
   const conversations = (result.data?.payload || result.payload || []).slice(0, 20).map((conversation) => ({
     id: conversation.id,
+    inboxId: conversation.inbox_id,
+    inboxName: inboxes.find((inbox) => inbox.id === conversation.inbox_id)?.name || '',
     status: conversation.status,
     unreadCount: conversation.unread_count,
     contactName: conversation.meta?.sender?.name,
@@ -83,7 +95,7 @@ async function getChatwootConversations(env) {
     lastActivityAt: conversation.last_activity_at
   }));
 
-  return { configured: true, conversations };
+  return { configured: true, conversations, inboxes };
 }
 
 function assertIngestAuthorization(request, env) {

@@ -63,6 +63,7 @@ export default function App() {
   const [customRange, setCustomRange] = useState({ startDate: '', endDate: '' });
   const [data, setData] = useState(null);
   const [crmData, setCrmData] = useState(null);
+  const [crmInboxId, setCrmInboxId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -115,7 +116,7 @@ export default function App() {
       try {
         setLoading(true);
         setError('');
-        const conversations = await getChatwootConversations();
+        const conversations = await getChatwootConversations(crmInboxId ? { inboxId: crmInboxId } : {});
         if (active) setCrmData(conversations);
       } catch (err) {
         if (active) setError(err.message);
@@ -131,7 +132,7 @@ export default function App() {
       active = false;
       clearInterval(timer);
     };
-  }, [activeView, refreshKey]);
+  }, [activeView, crmInboxId, refreshKey]);
 
   const summary = data?.summary || {};
   const kpis = [
@@ -146,8 +147,8 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-surface-950 dark:text-white">
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white px-4 py-5 dark:border-white/10 dark:bg-surface-900 lg:block">
-        <div className="rounded-lg bg-white p-3">
-          <img src="/maqloc-logo.png" alt="Maqloc - Locação de Equipamentos" className="h-28 w-full object-contain" />
+        <div className="mx-auto grid h-24 w-24 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm">
+          <img src="/maqloc-logo.png" alt="Maqloc - Locação de Equipamentos" className="h-full w-full object-contain p-2" />
         </div>
 
         <nav className="mt-7 space-y-1" aria-label="Navegação principal">
@@ -251,7 +252,9 @@ export default function App() {
             </>
           )}
 
-          {activeView === 'crm' && <CrmView data={crmData} />}
+          {activeView === 'crm' && (
+            <CrmView data={crmData} selectedInboxId={crmInboxId} onSelectInbox={setCrmInboxId} />
+          )}
 
           <footer className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <Settings2 size={14} />
