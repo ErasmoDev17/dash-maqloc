@@ -55,11 +55,9 @@ As migrations ficam em `worker/migrations/0001_init.sql`.
 
 ### 4. Configurar secrets do Worker
 
-Nunca coloque tokens reais em `wrangler.jsonc` ou no GitHub. Configure-os como secrets:
+As variaveis publicas `CHATWOOT_BASE_URL` e `CHATWOOT_ACCOUNT_ID` ficam versionadas em `wrangler.jsonc`, pois o deploy do Wrangler substitui as variaveis de texto configuradas pelo painel. Nunca coloque tokens reais no arquivo ou no GitHub. Configure tokens como secrets:
 
 ```powershell
-npx.cmd wrangler secret put CHATWOOT_BASE_URL
-npx.cmd wrangler secret put CHATWOOT_ACCOUNT_ID
 npx.cmd wrangler secret put CHATWOOT_API_ACCESS_TOKEN
 npx.cmd wrangler secret put INGEST_API_TOKEN
 ```

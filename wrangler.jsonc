@@ -4,7 +4,14 @@
   "main": "worker/src/index.js",
   "compatibility_date": "2026-05-27",
   "vars": {
-    "CORS_ORIGIN": "https://dash-maqloc.pages.dev"
+    "CORS_ORIGIN": "https://dash-maqloc.pages.dev",
+    "CHATWOOT_BASE_URL": "https://chat.zyra.dev.br",
+    "CHATWOOT_ACCOUNT_ID": "2"
+  },
+  "secrets": {
+    "required": [
+      "CHATWOOT_API_ACCESS_TOKEN"
+    ]
   },
   "d1_databases": [
     {
