@@ -74,7 +74,7 @@ npm.cmd run deploy:worker
 URL oficial:
 
 ```text
-https://dash-maqloc.erasmoads17.workers.dev
+https://dash-maqloc.zyra.dev.br
 ```
 
 ## Login Com Cloudflare Access
@@ -88,7 +88,7 @@ Proteja a URL oficial do Worker com login por codigo enviado ao e-mail:
 
 ```text
 Application name: Dashboard Maqloc
-Domain: dash-maqloc.erasmoads17.workers.dev
+Domain: dash-maqloc.zyra.dev.br
 Path: deixe vazio
 Session duration: 24 hours
 ```
@@ -103,7 +103,7 @@ f.felipe1411@gmail.com
 
 6. Selecione **One-time PIN** como metodo de login e salve.
 
-A URL Pages antiga nao deve ser divulgada nem usada com dados reais; o dashboard protegido passa a ser a URL do Worker.
+A URL Pages antiga e a URL `workers.dev` nao devem ser divulgadas nem usadas com dados reais; o dashboard protegido passa a ser o dominio personalizado.
 
 Quando o Access estiver ativo, o n8n devera usar um **Service Token** do Cloudflare Access nos headers `CF-Access-Client-Id` e `CF-Access-Client-Secret`, alem do `Authorization: Bearer SEU_INGEST_API_TOKEN`.
 
@@ -155,8 +155,8 @@ A rota `PATCH /api/leads/:id/status` tambem exige esse header, pois altera dados
 No HTTP Request do n8n, use a URL do Worker:
 
 ```text
-POST https://dash-maqloc.SUA-CONTA.workers.dev/api/ingest/n8n/lead
-POST https://dash-maqloc.SUA-CONTA.workers.dev/api/ingest/n8n/metric
+POST https://dash-maqloc.zyra.dev.br/api/ingest/n8n/lead
+POST https://dash-maqloc.zyra.dev.br/api/ingest/n8n/metric
 ```
 
 Configure o header:
