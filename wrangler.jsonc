@@ -4,7 +4,7 @@
   "main": "worker/src/index.js",
   "compatibility_date": "2026-05-27",
   "vars": {
-    "CORS_ORIGIN": "http://localhost:5173"
+    "CORS_ORIGIN": "https://dash-maqloc.pages.dev"
   },
   "d1_databases": [
     {

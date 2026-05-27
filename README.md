@@ -68,7 +68,7 @@ npx.cmd wrangler secret put INGEST_API_TOKEN
 
 ### 5. Publicar a API Worker
 
-Em `wrangler.jsonc`, troque `CORS_ORIGIN` pela URL final do Pages, por exemplo:
+O frontend Pages publicado esta autorizado no Worker por CORS:
 
 ```json
 "CORS_ORIGIN": "https://dash-maqloc.pages.dev"
