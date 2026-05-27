@@ -25,7 +25,8 @@ export async function getDashboard(filters) {
       google: buildTopAds(metrics, 'google')
     },
     recentLeads: leads.slice(0, 8),
-    organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25)
+    organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25),
+    leads: leads.slice(0, 100)
   };
 }
 

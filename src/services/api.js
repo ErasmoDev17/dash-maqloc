@@ -26,6 +26,10 @@ export function getRecentLeads() {
   return request('/leads/recent');
 }
 
+export function getChatwootConversations() {
+  return request('/chatwoot/conversations');
+}
+
 export function updateLeadStatus(id, status) {
   return request(`/leads/${id}/status`, {
     method: 'PATCH',
