@@ -1,0 +1,206 @@
+{
+  "name": "Salvar Lead no Supabase",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7b42c821-5e7e-4d64-a2c7-4e7df4f2b8c1",
+      "name": "Webhook Lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -820,
+        0
+      ],
+      "webhookId": "lead"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\n\nconst onlyDigits = (value) => String(value ?? '').replace(/\\D/g, '');\n\nlet telefone = onlyDigits(body.telefone || body.phone || body.whatsapp);\n\nif (telefone.length === 11 && !telefone.startsWith('55')) {\n  telefone = `55${telefone}`;\n}\n\nreturn [\n  {\n    json: {\n      nome: body.nome || body.name || null,\n      telefone,\n      email: body.email || null,\n      origem: body.origem || body.source || 'webhook',\n      utm_source: body.utm_source || null,\n      utm_medium: body.utm_medium || null,\n      utm_campaign: body.utm_campaign || null,\n      mensagem: body.mensagem || body.message || null,\n      raw_payload: body\n    }\n  }\n];"
+      },
+      "id": "9f35f2e8-a31a-4f2d-964f-3b7c50a650b1",
+      "name": "Normalizar Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d692c70f-5f4b-4f20-9b68-49c025a1802f",
+              "leftValue": "={{ $json.telefone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fc9f23a9-3187-4f11-b890-b67d2ee81f4f",
+      "name": "Telefone Valido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL + '/rest/v1/leads?on_conflict=telefone' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ nome: $json.nome, telefone: $json.telefone, email: $json.email, origem: $json.origem, utm_source: $json.utm_source, utm_medium: $json.utm_medium, utm_campaign: $json.utm_campaign, mensagem: $json.mensagem, raw_payload: $json.raw_payload }) }}",
+        "options": {}
+      },
+      "id": "87e0dd7d-54b8-4a99-9b86-ae9b5c29c66f",
+      "name": "Supabase Upsert Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -80,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, message: 'Lead salvo com sucesso', telefone: $('Normalizar Lead').item.json.telefone } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "e56a5290-57af-4cc0-828b-0c8da35fc9cf",
+      "name": "Responder Sucesso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        180,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, message: 'Telefone obrigatorio' } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "a801151d-67bd-4e30-995c-3fce8a136690",
+      "name": "Responder Erro",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -80,
+        120
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Lead": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Lead": {
+      "main": [
+        [
+          {
+            "node": "Telefone Valido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telefone Valido?": {
+      "main": [
+        [
+          {
+            "node": "Supabase Upsert Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Upsert Lead": {
+      "main": [
+        [
+          {
+            "node": "Responder Sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1b1ea169-6d1b-482f-98ac-7d165c0563d7",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "save-lead-supabase",
+  "tags": []
+}
