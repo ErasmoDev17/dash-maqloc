@@ -6,6 +6,13 @@ export function getDateRange({ period, startDate, endDate }) {
     return { start: startDate, end: endDate };
   }
 
+  if (period === 'yesterday') {
+    const yesterday = new Date(today);
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    const yDate = toDateOnly(yesterday);
+    return { start: yDate, end: yDate };
+  }
+
   const days = period === 'today' ? 0 : period === '30d' ? 29 : 6;
   const start = new Date(today);
   start.setUTCDate(start.getUTCDate() - days);

@@ -16,10 +16,24 @@ export default {
         googleRed: '#ea4335',
         googleBlue: '#4285f4',
         googleYellow: '#fbbc05',
-        googleGreen: '#34a853'
+        googleGreen: '#34a853',
+        purple: {
+          deep: '#3B1E7A',
+          mid: '#5B35B5',
+          soft: '#7B52D4'
+        },
+        violet: '#9B6FE8',
+        magenta: '#9B3FA0',
+        pink: '#E040A0',
+        gold: '#F5A623',
+        teal: '#00BFA5',
+        'blue-chart': '#4A90D9',
+        orange: '#FF7043'
       },
       boxShadow: {
-        panel: '0 16px 45px rgba(0, 0, 0, 0.22)'
+        panel: '0 16px 45px rgba(0, 0, 0, 0.22)',
+        card: '0 4px 20px rgba(59, 30, 122, 0.08)',
+        sm: '0 2px 8px rgba(0, 0, 0, 0.06)'
       }
     }
   },

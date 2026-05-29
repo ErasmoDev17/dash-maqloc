@@ -39,9 +39,10 @@ app.patch('/api/leads/:id/status', async (req, res, next) => {
   }
 });
 
-app.get('/api/chatwoot/conversations', async (_req, res, next) => {
+app.get('/api/chatwoot/conversations', async (req, res, next) => {
   try {
-    res.json(await getRecentChatwootConversations());
+    const { inboxId } = req.query;
+    res.json(await getRecentChatwootConversations({ inboxId }));
   } catch (error) {
     next(error);
   }

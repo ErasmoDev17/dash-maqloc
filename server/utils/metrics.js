@@ -10,6 +10,14 @@ export function getDateRange({ period, startDate, endDate }) {
     };
   }
 
+  if (period === 'yesterday') {
+    const yesterday = subDays(now, 1);
+    return {
+      start: startOfDay(yesterday).toISOString(),
+      end: endOfDay(yesterday).toISOString()
+    };
+  }
+
   const days = period === 'today' ? 0 : period === '30d' ? 29 : 6;
   return {
     start: startOfDay(subDays(now, days)).toISOString(),

@@ -27,54 +27,37 @@ const menu = [
 ];
 
 const pages = {
-  dashboard: {
-    title: 'Campanhas e Leads WhatsApp',
-    subtitle: 'Monitoramento em tempo real',
-    platform: 'all'
-  },
-  meta: {
-    title: 'Meta Ads',
-    subtitle: 'Leads e performance de campanhas',
-    platform: 'meta'
-  },
-  google: {
-    title: 'Google Ads',
-    subtitle: 'Leads e performance de pesquisa',
-    platform: 'google'
-  },
-  crm: {
-    title: 'CRM',
-    subtitle: 'Atendimento centralizado no Chatwoot',
-    platform: null
-  }
+  dashboard: { title: 'Campanhas e Leads WhatsApp', subtitle: 'Monitoramento em tempo real', platform: 'all' },
+  meta:      { title: 'Meta Ads', subtitle: 'Leads e performance de campanhas', platform: 'meta' },
+  google:    { title: 'Google Ads', subtitle: 'Leads e performance de pesquisa', platform: 'google' },
+  crm:       { title: 'CRM', subtitle: 'Atendimento centralizado no Chatwoot', platform: null }
 };
 
 const periods = [
-  { value: 'today', label: 'Hoje' },
-  { value: '7d', label: '7 dias' },
-  { value: '30d', label: '30 dias' },
-  { value: 'custom', label: 'Personalizado' }
+  { value: 'today',     label: 'Hoje' },
+  { value: 'yesterday', label: 'Ontem' },
+  { value: '7d',        label: '7 dias' },
+  { value: '30d',       label: '30 dias' },
+  { value: 'custom',    label: 'Personalizado' }
 ];
 
 export default function App() {
-  const [activeView, setActiveView] = useState('dashboard');
-  const [theme, setTheme] = useState('dark');
-  const [period, setPeriod] = useState('7d');
-  const [customRange, setCustomRange] = useState({ startDate: '', endDate: '' });
-  const [data, setData] = useState(null);
-  const [crmData, setCrmData] = useState(null);
-  const [crmInboxId, setCrmInboxId] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [activeView, setActiveView]     = useState('dashboard');
+  const [theme, setTheme]               = useState('light');
+  const [period, setPeriod]             = useState('7d');
+  const [customRange, setCustomRange]   = useState({ startDate: '', endDate: '' });
+  const [data, setData]                 = useState(null);
+  const [crmData, setCrmData]           = useState(null);
+  const [crmInboxId, setCrmInboxId]     = useState('');
+  const [crmPeriod, setCrmPeriod]       = useState('today');
+  const [crmCustomRange, setCrmCustomRange] = useState({ startDate: '', endDate: '' });
+  const [loading, setLoading]           = useState(true);
+  const [error, setError]               = useState('');
+  const [refreshKey, setRefreshKey]     = useState(0);
   const page = pages[activeView];
 
   const params = useMemo(
-    () => ({
-      period,
-      platform: page.platform || 'all',
-      ...(period === 'custom' ? customRange : {})
-    }),
+    () => ({ period, platform: page.platform || 'all', ...(period === 'custom' ? customRange : {}) }),
     [period, page.platform, customRange]
   );
 
@@ -85,73 +68,55 @@ export default function App() {
   useEffect(() => {
     if (activeView === 'crm') return undefined;
     let active = true;
-
     async function load() {
-      try {
-        setLoading(true);
-        setError('');
-        const dashboard = await getDashboard(params);
-        if (active) setData(dashboard);
-      } catch (err) {
-        if (active) setError(err.message);
-      } finally {
-        if (active) setLoading(false);
-      }
+      try { setLoading(true); setError(''); const d = await getDashboard(params); if (active) setData(d); }
+      catch (err) { if (active) setError(err.message); }
+      finally { if (active) setLoading(false); }
     }
-
     load();
     const timer = setInterval(load, 7000);
-
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
+    return () => { active = false; clearInterval(timer); };
   }, [activeView, params, refreshKey]);
 
   useEffect(() => {
     if (activeView !== 'crm') return undefined;
     let active = true;
-
     async function loadCrm() {
-      try {
-        setLoading(true);
-        setError('');
-        const conversations = await getChatwootConversations(crmInboxId ? { inboxId: crmInboxId } : {});
-        if (active) setCrmData(conversations);
-      } catch (err) {
-        if (active) setError(err.message);
-      } finally {
-        if (active) setLoading(false);
-      }
+      try { setLoading(true); setError(''); const d = await getChatwootConversations(); if (active) setCrmData(d); }
+      catch (err) { if (active) setError(err.message); }
+      finally { if (active) setLoading(false); }
     }
-
     loadCrm();
-    const timer = setInterval(loadCrm, 7000);
-
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [activeView, crmInboxId, refreshKey]);
+    const timer = setInterval(loadCrm, 30000);
+    return () => { active = false; clearInterval(timer); };
+  }, [activeView, refreshKey]);
 
   const summary = data?.summary || {};
   const kpis = [
-    { label: 'Investimento', value: formatCurrency(summary.investment), detail: 'Mídia paga', tone: 'blue' },
-    { label: 'Leads', value: formatNumber(summary.leads), detail: 'Conversas WhatsApp', tone: 'green' },
-    { label: 'CPL', value: formatCurrency(summary.cpl), detail: 'Custo por lead', tone: 'yellow' },
-    { label: 'Receita', value: formatCurrency(summary.revenue), detail: 'Quando disponível', tone: 'red' },
-    { label: 'ROAS', value: formatRatio(summary.roas), detail: 'Receita / investimento', tone: 'green' },
-    { label: 'Conversão', value: formatPercent(summary.conversionRate), detail: 'Leads por clique', tone: 'blue' }
+    { label: 'Investimento', value: formatCurrency(summary.investment), detail: 'Mídia paga',           tone: 'blue'   },
+    { label: 'Leads',        value: formatNumber(summary.leads),        detail: 'Conversas WhatsApp',    tone: 'green'  },
+    { label: 'CPL',          value: formatCurrency(summary.cpl),        detail: 'Custo por lead',        tone: 'yellow' },
+    { label: 'Receita',      value: formatCurrency(summary.revenue),    detail: 'Quando disponível',     tone: 'red'    },
+    { label: 'ROAS',         value: formatRatio(summary.roas),          detail: 'Receita / investimento', tone: 'green' },
+    { label: 'Conversão',    value: formatPercent(summary.conversionRate), detail: 'Leads por clique',   tone: 'blue'   }
   ];
 
+  const inputCls = 'rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#1A1A2E] focus:outline-none focus:border-purple-soft dark:border-white/10 dark:bg-[#182033] dark:text-slate-100';
+  const iconBtnCls = 'grid h-9 w-9 place-items-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] transition hover:border-purple-soft hover:text-purple-mid dark:border-white/10 dark:bg-[#182033] dark:text-slate-400 dark:hover:text-purple-soft';
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-surface-950 dark:text-white">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white px-4 py-5 dark:border-white/10 dark:bg-surface-900 lg:block">
-        <div className="mx-auto grid h-24 w-24 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm">
-          <img src="/maqloc-logo.png" alt="Maqloc - Locação de Equipamentos" className="h-full w-full object-contain p-2" />
+    <div className="min-h-screen bg-[#F5F6FA] text-[#1A1A2E] transition-colors dark:bg-[#0b0f17] dark:text-slate-100">
+      {/* ── Sidebar desktop ── */}
+      <aside
+        className="fixed inset-y-0 left-0 hidden w-56 px-3 py-5 lg:flex lg:flex-col"
+        style={{ background: 'var(--gradient-sidebar)' }}
+      >
+        {/* Logo — fundo branco sólido para o PNG funcionar */}
+        <div className="mx-auto mb-8 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-white/40 bg-white shadow-md">
+          <img src="/maqloc-logo.png" alt="Maqloc" className="h-full w-full object-contain p-2" />
         </div>
 
-        <nav className="mt-7 space-y-1" aria-label="Navegação principal">
+        <nav className="flex-1 space-y-1" aria-label="Navegação principal">
           {menu.map((item) => {
             const Icon = item.icon;
             const active = item.id === activeView;
@@ -160,62 +125,108 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveView(item.id)}
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition ${
+                className={`flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-sm font-medium transition-all duration-150 ${
                   active
-                    ? 'bg-meta text-white shadow-panel'
-                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5'
+                    ? 'bg-white/[0.18] text-white shadow-sm dark:bg-purple-mid/20 dark:text-purple-soft'
+                    : 'text-white/70 hover:bg-white/[0.08] hover:text-white/90 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-slate-200'
                 }`}
               >
-                <Icon size={18} />
+                <Icon size={17} />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
+
+        <p className="text-center text-[11px] text-white/40 dark:text-slate-600">Maqloc © 2026</p>
       </aside>
 
-      <main className="lg:pl-64">
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur dark:border-white/10 dark:bg-surface-950/90 sm:px-6">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex items-center gap-4">
-              <img src="/maqloc-logo.png" alt="Maqloc" className="h-12 w-auto rounded bg-white p-1 lg:hidden" />
+      {/* ── Conteúdo principal ── */}
+      {/* ── Navegação mobile (bottom bar) ── */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-[#E5E7EB] bg-white pb-safe lg:hidden dark:border-white/10 dark:bg-[#111827]">
+        <div className="grid grid-cols-4">
+          {menu.map((item) => {
+            const Icon = item.icon;
+            const active = item.id === activeView;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveView(item.id)}
+                className={`flex flex-col items-center gap-1 py-3 text-[11px] font-medium transition ${
+                  active ? 'text-purple-mid' : 'text-[#9CA3AF] dark:text-slate-500'
+                }`}
+              >
+                <Icon size={20} strokeWidth={active ? 2 : 1.5} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <main className="lg:pl-56">
+        <header className="sticky top-0 z-20 border-b border-[#E5E7EB] bg-white/95 px-4 py-3.5 backdrop-blur-sm transition-colors dark:border-white/10 dark:bg-[#111827]/95 sm:px-6">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/30 bg-white lg:hidden"
+                style={{ background: 'var(--gradient-sidebar)' }}
+              >
+                <img src="/maqloc-logo.png" alt="Maqloc" className="h-full w-full object-contain p-1" />
+              </div>
               <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">{page.subtitle}</p>
-                <h2 className="text-2xl font-semibold tracking-normal">{page.title}</h2>
+                <p className="text-xs text-[#6B7280] dark:text-slate-400">{page.subtitle}</p>
+                <h2 className="text-xl font-semibold">{page.title}</h2>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {activeView !== 'crm' && (
                 <>
-                  <select value={period} onChange={(event) => setPeriod(event.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-surface-850">
-                    {periods.map((item) => (
-                      <option key={item.value} value={item.value}>{item.label}</option>
-                    ))}
+                  <select value={period} onChange={(e) => setPeriod(e.target.value)} className={inputCls}>
+                    {periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                   </select>
                   {period === 'custom' && (
                     <>
-                      <input type="date" value={customRange.startDate} onChange={(event) => setCustomRange((range) => ({ ...range, startDate: event.target.value }))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-surface-850" />
-                      <input type="date" value={customRange.endDate} onChange={(event) => setCustomRange((range) => ({ ...range, endDate: event.target.value }))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-surface-850" />
+                      <input type="date" value={customRange.startDate} onChange={(e) => setCustomRange((r) => ({ ...r, startDate: e.target.value }))} className={inputCls} />
+                      <input type="date" value={customRange.endDate}   onChange={(e) => setCustomRange((r) => ({ ...r, endDate: e.target.value }))}   className={inputCls} />
                     </>
                   )}
                 </>
               )}
-              <button type="button" title="Atualizar" onClick={() => setRefreshKey((key) => key + 1)} className="grid h-10 w-10 place-items-center rounded-lg border border-slate-300 bg-white dark:border-white/10 dark:bg-surface-850">
-                <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+              {activeView === 'crm' && (
+                <>
+                  <select value={crmPeriod} onChange={(e) => setCrmPeriod(e.target.value)} className={inputCls}>
+                    {periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                  </select>
+                  {crmPeriod === 'custom' && (
+                    <>
+                      <input type="date" value={crmCustomRange.startDate} onChange={(e) => setCrmCustomRange((r) => ({ ...r, startDate: e.target.value }))} className={inputCls} />
+                      <input type="date" value={crmCustomRange.endDate}   onChange={(e) => setCrmCustomRange((r) => ({ ...r, endDate: e.target.value }))}   className={inputCls} />
+                    </>
+                  )}
+                </>
+              )}
+              <button type="button" title="Atualizar" onClick={() => setRefreshKey((k) => k + 1)} className={iconBtnCls}>
+                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
               </button>
-              <button type="button" title="Alternar tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="grid h-10 w-10 place-items-center rounded-lg border border-slate-300 bg-white dark:border-white/10 dark:bg-surface-850">
-                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              <button type="button" title="Alternar tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className={iconBtnCls}>
+                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               </button>
             </div>
           </div>
         </header>
 
-        <section className="space-y-5 p-4 sm:p-6">
-          {error && <div className="rounded-lg border border-googleRed/40 bg-googleRed/10 px-4 py-3 text-sm text-googleRed">{error}</div>}
+        <section className="space-y-4 p-3 pb-20 sm:p-4 lg:p-5 lg:pb-5">
+          {error && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-400">
+              {error}
+            </div>
+          )}
           {activeView !== 'crm' && data?.setupWarnings?.length > 0 && (
-            <div className="rounded-lg border border-googleYellow/40 bg-googleYellow/10 px-4 py-3 text-sm text-yellow-700 dark:text-googleYellow">
-              {data.setupWarnings.map((warning) => <p key={warning}>{warning}</p>)}
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-400">
+              {data.setupWarnings.map((w) => <p key={w}>{w}</p>)}
             </div>
           )}
 
@@ -253,11 +264,11 @@ export default function App() {
           )}
 
           {activeView === 'crm' && (
-            <CrmView data={crmData} selectedInboxId={crmInboxId} onSelectInbox={setCrmInboxId} />
+            <CrmView data={crmData} selectedInboxId={crmInboxId} onSelectInbox={setCrmInboxId} period={crmPeriod} customRange={crmCustomRange} />
           )}
 
-          <footer className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <Settings2 size={14} />
+          <footer className="flex items-center gap-2 text-xs text-[#6B7280] dark:text-slate-500">
+            <Settings2 size={13} />
             <span>Atualização automática a cada 7 segundos.</span>
           </footer>
         </section>
@@ -268,7 +279,7 @@ export default function App() {
 
 function KpiGrid({ items }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
       {items.map((item) => <KpiCard key={item.label} {...item} />)}
     </div>
   );

@@ -1,81 +1,77 @@
 import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis
+  Area, AreaChart, Bar, BarChart, CartesianGrid,
+  Cell, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
 import { formatCurrency, formatNumber, formatRatio } from '../utils/formatters.js';
 
-const funnelColors = ['#1877f2', '#4285f4', '#34a853', '#fbbc05', '#ea4335'];
+const funnelColors = ['#5B35B5', '#7B52D4', '#00BFA5', '#F5A623', '#E040A0'];
+
+const tooltipStyle = {
+  background: '#FFFFFF',
+  border: '1px solid #E5E7EB',
+  borderRadius: 10,
+  color: '#1A1A2E',
+  boxShadow: '0 4px 20px rgba(59,30,122,0.10)'
+};
+
+const cardCls = 'rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors dark:border-white/10 dark:bg-[#111827]';
+const cardStyle = { boxShadow: 'var(--shadow-card)' };
 
 export function DashboardCharts({ evolution, funnel }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-surface-900">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h3 className="text-base font-semibold">Evolução</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400">CPA, ROAS e conversas</p>
-          </div>
+      <section className={cardCls} style={cardStyle}>
+        <div className="mb-4">
+          <h3 className="text-[15px] font-medium text-[#1A1A2E] dark:text-slate-100">Evolução</h3>
+          <p className="text-[13px] text-[#6B7280] dark:text-slate-400">CPA, ROAS e conversas</p>
         </div>
-        <div className="h-80">
+        <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={evolution}>
               <defs>
-                <linearGradient id="metaFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#1877f2" stopOpacity={0.45} />
-                  <stop offset="95%" stopColor="#1877f2" stopOpacity={0} />
+                <linearGradient id="fillCpa" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#F5A623" stopOpacity={0.18} />
+                  <stop offset="95%" stopColor="#F5A623" stopOpacity={0} />
                 </linearGradient>
-                <linearGradient id="googleFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#34a853" stopOpacity={0.38} />
-                  <stop offset="95%" stopColor="#34a853" stopOpacity={0} />
+                <linearGradient id="fillConversas" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#5B35B5" stopOpacity={0.14} />
+                  <stop offset="95%" stopColor="#5B35B5" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
-              <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} />
-              <YAxis stroke="#94a3b8" fontSize={12} />
-              <Tooltip
-                contentStyle={{ background: '#111827', border: '1px solid rgba(255,255,255,.12)', borderRadius: 8, color: '#fff' }}
-                formatter={(value, name) => {
-                  if (name === 'cpa') return [formatCurrency(value), 'CPA'];
-                  if (name === 'roas') return [formatRatio(value), 'ROAS'];
-                  return [formatNumber(value), 'Conversas'];
-                }}
-              />
-              <Area type="monotone" dataKey="cpa" stroke="#1877f2" fill="url(#metaFill)" strokeWidth={2} />
-              <Area type="monotone" dataKey="roas" stroke="#fbbc05" fill="transparent" strokeWidth={2} />
-              <Area type="monotone" dataKey="conversas" stroke="#34a853" fill="url(#googleFill)" strokeWidth={2} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" strokeWidth={0.8} />
+              <XAxis dataKey="date" stroke="#9CA3AF" fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke="#9CA3AF" fontSize={11} tickLine={false} axisLine={false} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v, n) => {
+                if (n === 'cpa') return [formatCurrency(v), 'CPA'];
+                if (n === 'roas') return [formatRatio(v), 'ROAS'];
+                return [formatNumber(v), 'Conversas'];
+              }} />
+              <Area type="monotone" dataKey="cpa"       stroke="#F5A623" fill="url(#fillCpa)"       strokeWidth={2} dot={false} />
+              <Area type="monotone" dataKey="roas"      stroke="#00BFA5" fill="transparent"          strokeWidth={2} strokeDasharray="4 2" dot={false} />
+              <Area type="monotone" dataKey="conversas" stroke="#5B35B5" fill="url(#fillConversas)"  strokeWidth={2} dot={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-surface-900">
+      <section className={cardCls} style={cardStyle}>
         <div className="mb-4">
-          <h3 className="text-base font-semibold">Funil de Aquisição</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Do anúncio ao atendimento</p>
+          <h3 className="text-[15px] font-medium text-[#1A1A2E] dark:text-slate-100">Funil de Aquisição</h3>
+          <p className="text-[13px] text-[#6B7280] dark:text-slate-400">Do anúncio ao atendimento</p>
         </div>
-        <div className="h-80">
+        <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={funnel} layout="vertical" margin={{ left: 18, right: 12 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" strokeWidth={0.8} />
               <XAxis type="number" hide />
-              <YAxis dataKey="stage" type="category" width={110} stroke="#94a3b8" fontSize={12} />
+              <YAxis dataKey="stage" type="category" width={110} stroke="#9CA3AF" fontSize={11} tickLine={false} axisLine={false} />
               <Tooltip
-                cursor={{ fill: 'rgba(148,163,184,.08)' }}
-                contentStyle={{ background: '#111827', border: '1px solid rgba(255,255,255,.12)', borderRadius: 8, color: '#fff' }}
-                formatter={(value) => [formatNumber(value), 'Volume']}
+                cursor={{ fill: 'rgba(91,53,181,0.04)' }}
+                contentStyle={tooltipStyle}
+                formatter={(v) => [formatNumber(v), 'Volume']}
               />
               <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                {funnel.map((entry, index) => (
-                  <Cell key={entry.stage} fill={funnelColors[index % funnelColors.length]} />
-                ))}
+                {funnel.map((entry, i) => <Cell key={entry.stage} fill={funnelColors[i % funnelColors.length]} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>

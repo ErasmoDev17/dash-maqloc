@@ -62,28 +62,29 @@ async function getChatwootConversations(env, inboxId) {
   }
 
   const headers = { api_access_token: env.CHATWOOT_API_ACCESS_TOKEN };
-  const query = new URLSearchParams({ status: 'open' });
-  if (inboxId) query.set('inbox_id', inboxId);
 
-  const [conversationsResponse, inboxesResponse] = await Promise.all([
-    fetch(`${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}/conversations?${query}`, { headers }),
-    fetch(`${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}/inboxes`, { headers })
+  const base = `${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}`;
+
+  const [openRaw, resolvedRaw, inboxResult] = await Promise.all([
+    fetchAllPages(`${base}/conversations?status=open`, headers, 12),
+    fetchAllPages(`${base}/conversations?status=resolved`, headers, 12),
+    fetch(`${base}/inboxes`, { headers }).then((r) => r.ok ? r.json() : { payload: [] })
   ]);
 
-  if (!conversationsResponse.ok || !inboxesResponse.ok) {
-    const error = new Error(`Chatwoot respondeu ${conversationsResponse.status}/${inboxesResponse.status}.`);
+  if (openRaw === null) {
+    const error = new Error('Chatwoot não respondeu à requisição de conversas.');
     error.status = 502;
     throw error;
   }
 
-  const [result, inboxResult] = await Promise.all([conversationsResponse.json(), inboxesResponse.json()]);
   const rawInboxes = Array.isArray(inboxResult) ? inboxResult : (inboxResult.payload || inboxResult.data?.payload || []);
-  const inboxes = rawInboxes.map((inbox) => ({
-    id: inbox.id,
-    name: inbox.name,
-    channelType: inbox.channel_type
-  }));
-  const conversations = (result.data?.payload || result.payload || []).slice(0, 20).map((conversation) => ({
+  const inboxes = rawInboxes.map((inbox) => ({ id: inbox.id, name: inbox.name, channelType: inbox.channel_type }));
+
+  const allRaw = [...(openRaw || []), ...(resolvedRaw || [])].sort(
+    (a, b) => (b.last_activity_at || 0) - (a.last_activity_at || 0)
+  );
+
+  const conversations = allRaw.map((conversation) => ({
     id: conversation.id,
     inboxId: conversation.inbox_id,
     inboxName: inboxes.find((inbox) => inbox.id === conversation.inbox_id)?.name || '',
@@ -91,11 +92,26 @@ async function getChatwootConversations(env, inboxId) {
     unreadCount: conversation.unread_count,
     contactName: conversation.meta?.sender?.name,
     contactPhone: conversation.meta?.sender?.phone_number,
+    assigneeName: conversation.meta?.assignee?.name || null,
+    labels: Array.isArray(conversation.labels) ? conversation.labels : [],
     url: `${env.CHATWOOT_BASE_URL}/app/accounts/${env.CHATWOOT_ACCOUNT_ID}/conversations/${conversation.id}`,
     lastActivityAt: conversation.last_activity_at
   }));
 
   return { configured: true, conversations, inboxes };
+}
+
+async function fetchAllPages(url, headers, maxPages = 12) {
+  const all = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const response = await fetch(`${url}&page=${page}`, { headers });
+    if (!response.ok) return page === 1 ? null : all;
+    const data = await response.json();
+    const payload = data.data?.payload || data.payload || [];
+    all.push(...payload);
+    if (payload.length < 25) break;
+  }
+  return all;
 }
 
 function assertIngestAuthorization(request, env) {
