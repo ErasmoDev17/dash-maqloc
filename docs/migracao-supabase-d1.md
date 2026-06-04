@@ -1,12 +1,12 @@
-# Migracao Supabase para Cloudflare D1
+# Migração Supabase para Cloudflare D1
 
-Os dados existentes no Supabase devem entrar no D1 pela API Worker. Isso garante a mesma regra de normalizacao usada pelo dashboard e evita inserir diretamente em tabelas internas.
+Os dados existentes no Supabase devem entrar no D1 pela API Worker. Isso garante a mesma regra de normalização usada pelo dashboard e evita inserir diretamente em tabelas internas.
 
 ## Destino
 
 ```text
-POST https://dash-maqloc.erasmoads17.workers.dev/api/ingest/n8n/lead
-POST https://dash-maqloc.erasmoads17.workers.dev/api/ingest/n8n/metric
+POST https://dash-maqloc.zyra.dev.br/api/ingest/n8n/lead
+POST https://dash-maqloc.zyra.dev.br/api/ingest/n8n/metric
 ```
 
 Headers no node HTTP Request:
@@ -16,17 +16,38 @@ Authorization: Bearer SEU_INGEST_API_TOKEN
 Content-Type: application/json
 ```
 
-## Fluxo n8n para migracao historica
+Se o Cloudflare Access estiver protegendo os endpoints do n8n, adicione também:
+
+```text
+CF-Access-Client-Id: SEU_CLIENT_ID
+CF-Access-Client-Secret: SEU_CLIENT_SECRET
+```
+
+## Fluxo n8n para migração histórica
 
 Crie um workflow separado por tabela:
 
 ```text
-Manual Trigger -> Supabase Get Many Rows -> Code Normalizar -> Loop Over Items -> HTTP Request Worker
+Manual Trigger -> Supabase Get Many Rows -> Code Normalizar -> IF Validar -> Loop Over Items -> HTTP Request Worker
 ```
 
-No Supabase, use paginacao se a tabela tiver muitos registros. No HTTP Request, envie o item atual como JSON.
+No Supabase, use paginação se a tabela tiver muitos registros. No HTTP Request, envie o item atual como JSON.
 
-## Leads organicos
+## Regra de deduplicação
+
+Para leads, o campo `external_id` é obrigatório. Ele deve ser estável e único por origem.
+
+Formato recomendado:
+
+```text
+lead_organico-ID_ORIGINAL
+lead_meta_ads-ID_ORIGINAL
+lead_google_ads-ID_ORIGINAL
+```
+
+No D1, a API salva o lead com ID interno `origem:external_id`. Rodar a migração novamente atualiza o mesmo registro, sem duplicar.
+
+## Leads orgânicos
 
 Origem: `lead_organico`
 
@@ -39,7 +60,7 @@ return items.map(({ json: row }) => ({
     telefone: row.telefone,
     origem: 'organico',
     origem_detalhe: row.conversionSouce || row.souceApp || row.souce || 'WhatsApp',
-    status: 'novo',
+    status: row.status || 'novo',
     chatwoot_conversation_id: row.chatwootConversationId || null,
     responded: Boolean(row.chatwootMessageId),
     external_id: `lead_organico-${row.id}`,
@@ -60,7 +81,7 @@ return items.map(({ json: row }) => ({
     nome: row.nome || null,
     telefone: row.telefone,
     origem: 'meta',
-    status: 'novo',
+    status: row.status || 'novo',
     campaign_id: row.campanha || null,
     adset_id: row.conjunto_de_anuncio || null,
     ad_id: row.source_id ? String(row.source_id) : null,
@@ -83,8 +104,8 @@ return items.map(({ json: row }) => ({
     nome: row.nome || null,
     telefone: row.telefone,
     origem: 'google',
-    status: 'novo',
-    campaign_id: row.utm_campaing || null,
+    status: row.status || 'novo',
+    campaign_id: row.utm_campaing || row.utm_campaign || null,
     adset_id: row.utm_content || null,
     ad_id: row.gclid || null,
     external_id: `lead_google_ads-${row.id}`,
@@ -93,7 +114,19 @@ return items.map(({ json: row }) => ({
 }));
 ```
 
-## Metricas Google Ads
+## IF de validação para leads
+
+Antes do HTTP Request, valide:
+
+```text
+telefone is not empty
+external_id is not empty
+origem is not empty
+```
+
+Se algum item falhar, envie para um log e corrija a origem. Não envie lead sem `external_id`, porque a API vai recusar para evitar duplicidade.
+
+## Métricas Google Ads
 
 Origem: `metricas_google_ads`
 
@@ -106,7 +139,7 @@ return items.map(({ json: row }) => ({
     campaign_id: `${row.account_name || 'conta'}:${row.campanha_nome}:${row.tipo_campanha || ''}`,
     campaign_name: row.campanha_nome,
     ad_group_name: row.tipo_campanha || null,
-    impressions: 0,
+    impressions: Number(row.impressoes || 0),
     clicks: Number(row.cliques || 0),
     spend: Number(row.valor_usado || 0),
     cpc: Number(row.custo_por_cliques || 0),
@@ -116,9 +149,9 @@ return items.map(({ json: row }) => ({
 }));
 ```
 
-Antes de importar, confira `data_referencia`: ela deve estar no formato `YYYY-MM-DD`. Se a origem tiver trocado dia e mes, corrija no node Code antes do envio.
+Antes de importar, confira `data_referencia`: ela deve estar no formato `YYYY-MM-DD`. Se a origem tiver trocado dia e mês, corrija no node Code antes do envio.
 
-## Metricas Meta Ads
+## Métricas Meta Ads
 
 Origem: `metricas_meta_ads`
 
@@ -128,10 +161,12 @@ Node Code para usar assim que o fluxo tiver registros:
 return items.map(({ json: row }) => ({
   json: {
     platform: 'meta',
-    campaign_id: row.cliente || `meta-${row.id}`,
-    campaign_name: row.cliente || 'Meta Ads',
+    campaign_id: row.campanha_id || row.cliente || `meta-${row.id}`,
+    campaign_name: row.campanha_nome || row.cliente || 'Meta Ads',
+    adset_id: row.adset_id || '',
+    ad_id: row.ad_id || '',
     impressions: Number(row.impressoes || 0),
-    clicks: Number(row.clique_no_link || 0),
+    clicks: Number(row.clique_no_link || row.cliques || 0),
     spend: Number(row.valor_usado || 0),
     cpc: Number(row.cpc || 0),
     ctr: Number(row.ctr || 0),
@@ -143,10 +178,10 @@ return items.map(({ json: row }) => ({
 
 ## Evitar duplicidade
 
-- Para leads, sempre envie `external_id` com o nome da tabela e o ID original.
-- Para metricas, a API atualiza a linha existente por plataforma, campanha, anuncio/palavra-chave e data.
-- Rodar novamente o workflow de migracao nao duplica registros quando esses identificadores sao enviados.
+- Leads: sempre envie `external_id` com o nome da tabela e o ID original.
+- Métricas: a API atualiza a linha existente por plataforma, campanha, anúncio/palavra-chave e data.
+- Rodar novamente o workflow de migração não duplica registros quando esses identificadores são enviados.
 
-## Fluxo continuo
+## Fluxo contínuo
 
-Depois da carga historica, altere os fluxos que hoje escrevem no Supabase para tambem chamar o endpoint Worker. Assim o D1 e atualizado automaticamente e o dashboard Pages passa a refletir novos dados.
+Depois da carga histórica, altere os fluxos que hoje escrevem no Supabase para chamar também o endpoint Worker. Assim o D1 é atualizado automaticamente e o dashboard no domínio `dash-maqloc.zyra.dev.br` passa a refletir novos dados.

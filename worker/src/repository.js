@@ -56,6 +56,9 @@ export async function upsertLead(db, payload) {
   if (!lead.telefone) {
     throw httpError(400, 'Telefone e obrigatorio.');
   }
+  if (!lead.external_id) {
+    throw httpError(400, 'external_id e obrigatorio para evitar duplicidade.');
+  }
 
   const now = new Date().toISOString();
   const createdAt = normalizeTimestamp(payload.created_at || payload.data || payload.date_time) || now;
@@ -175,10 +178,21 @@ function normalizeLead(payload) {
     chatwoot_conversation_id: payload.chatwoot_conversation_id || null,
     chatwoot_url: payload.chatwoot_url || null,
     responded: Boolean(payload.responded || payload.respondido),
-    external_id: payload.external_id || payload.message_id || payload.chatwootMessageId || null
+    external_id: normalizeExternalId(
+      payload.external_id ||
+      payload.message_id ||
+      payload.chatwootMessageId ||
+      payload.chatwoot_conversation_id ||
+      payload.conversation_id ||
+      payload.id
+    )
   };
 }
 
+function normalizeExternalId(value) {
+  const text = String(value || '').trim();
+  return text || null;
+}
 function normalizeMetric(payload) {
   const impressions = Number(payload.impressions || payload.impressoes || 0);
   const clicks = Number(payload.clicks || payload.cliques || payload.clique_no_link || 0);

@@ -27,8 +27,8 @@ function getPeriodRange(period, customRange) {
 
 export function CrmView({ data, selectedInboxId, onSelectInbox, period = 'today', customRange }) {
   const [search, setSearch] = useState('');
-  const conversations = data?.conversations || [];
-  const inboxes = data?.inboxes || [];
+  const conversations = useMemo(() => data?.conversations || [], [data?.conversations]);
+  const inboxes = useMemo(() => data?.inboxes || [], [data?.inboxes]);
   const selectedInbox = inboxes.find((inbox) => String(inbox.id) === String(selectedInboxId));
 
   const periodFiltered = useMemo(() => {

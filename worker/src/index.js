@@ -66,8 +66,8 @@ async function getChatwootConversations(env, inboxId) {
   const base = `${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}`;
 
   const [openRaw, resolvedRaw, inboxResult] = await Promise.all([
-    fetchAllPages(`${base}/conversations?status=open`, headers, 12),
-    fetchAllPages(`${base}/conversations?status=resolved`, headers, 12),
+    fetchAllPages(buildChatwootConversationUrl(base, 'open', inboxId), headers, 12),
+    fetchAllPages(buildChatwootConversationUrl(base, 'resolved', inboxId), headers, 12),
     fetch(`${base}/inboxes`, { headers }).then((r) => r.ok ? r.json() : { payload: [] })
   ]);
 
@@ -96,9 +96,36 @@ async function getChatwootConversations(env, inboxId) {
     labels: Array.isArray(conversation.labels) ? conversation.labels : [],
     url: `${env.CHATWOOT_BASE_URL}/app/accounts/${env.CHATWOOT_ACCOUNT_ID}/conversations/${conversation.id}`,
     lastActivityAt: conversation.last_activity_at
-  }));
+  })).filter(isCustomerConversation);
 
   return { configured: true, conversations, inboxes };
+}
+
+function buildChatwootConversationUrl(base, status, inboxId) {
+  const url = new URL(`${base}/conversations`);
+  url.searchParams.set('status', status);
+  if (inboxId) url.searchParams.set('inbox_id', inboxId);
+  return url.toString();
+}
+
+function isCustomerConversation(conversation) {
+  const contactName = normalizeContactText(conversation.contactName);
+  const phoneDigits = String(conversation.contactPhone || '').replace(/\D/g, '');
+
+  if (!conversation.contactName && !conversation.contactPhone) return false;
+  if (contactName === 'evolutionapi' || (contactName.includes('evolution') && contactName.includes('api'))) return false;
+  if (phoneDigits && phoneDigits.length < 10) return false;
+
+  return true;
+}
+
+function normalizeContactText(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '')
+    .trim();
 }
 
 async function fetchAllPages(url, headers, maxPages = 12) {

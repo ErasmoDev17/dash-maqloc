@@ -82,14 +82,14 @@ export default function App() {
     if (activeView !== 'crm') return undefined;
     let active = true;
     async function loadCrm() {
-      try { setLoading(true); setError(''); const d = await getChatwootConversations(); if (active) setCrmData(d); }
+      try { setLoading(true); setError(''); const d = await getChatwootConversations(crmInboxId ? { inboxId: crmInboxId } : {}); if (active) setCrmData(d); }
       catch (err) { if (active) setError(err.message); }
       finally { if (active) setLoading(false); }
     }
     loadCrm();
     const timer = setInterval(loadCrm, 30000);
     return () => { active = false; clearInterval(timer); };
-  }, [activeView, refreshKey]);
+  }, [activeView, crmInboxId, refreshKey]);
 
   const summary = data?.summary || {};
   const kpis = [
