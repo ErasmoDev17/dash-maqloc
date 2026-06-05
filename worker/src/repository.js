@@ -161,20 +161,20 @@ function mapLeadRow(row) {
 }
 
 function normalizeLead(payload) {
-  const phone = String(payload.telefone || payload.phone || payload.whatsapp || '').replace(/\D/g, '');
+  const phone = String(payload.telefone || payload.phone || payload.whatsapp || payload.phone_number || payload.contactPhone || payload.wa_id || '').replace(/\D/g, '');
   const telefone = phone.length === 11 && !phone.startsWith('55') ? `55${phone}` : phone;
   const origem = normalizePlatform(payload.origem || payload.source || payload.utm_source || 'organico');
 
   return {
-    nome: payload.nome || payload.name || null,
+    nome: payload.nome || payload.name || payload.profile_name || payload.contactName || payload.contact_name || null,
     telefone,
     email: payload.email || null,
     origem,
-    origem_detalhe: payload.origem_detalhe || (origem === 'organico' ? 'WhatsApp' : null),
+    origem_detalhe: payload.origem_detalhe || payload.source_detail || payload.platform_position || (origem === 'organico' ? 'WhatsApp' : null),
     status: payload.status || 'novo',
-    campanha_id: payload.campanha_id || payload.campaign_id || null,
-    adset_id: payload.adset_id || payload.ad_group_id || null,
-    ad_id: payload.ad_id || null,
+    campanha_id: payload.campanha_id || payload.campaign_id || payload.campaign?.id || null,
+    adset_id: payload.adset_id || payload.ad_group_id || payload.adset?.id || null,
+    ad_id: payload.ad_id || payload.ad?.id || null,
     chatwoot_conversation_id: payload.chatwoot_conversation_id || null,
     chatwoot_url: payload.chatwoot_url || null,
     responded: Boolean(payload.responded || payload.respondido),
@@ -184,6 +184,8 @@ function normalizeLead(payload) {
       payload.chatwootMessageId ||
       payload.chatwoot_conversation_id ||
       payload.conversation_id ||
+      payload.leadgen_id ||
+      payload.wamid ||
       payload.id
     )
   };
@@ -202,13 +204,13 @@ function normalizeMetric(payload) {
 
   return {
     platform: normalizePlatform(payload.platform || payload.plataforma),
-    campaign_id: payload.campaign_id || payload.campanha_id || payload.campanha_nome || payload.cliente,
-    campaign_name: payload.campaign_name || payload.campanha_nome || payload.campanha || payload.cliente || null,
-    adset_id: payload.adset_id || payload.ad_group_id || '',
-    adset_name: payload.adset_name || null,
+    campaign_id: payload.campaign_id || payload.campanha_id || payload.campaign?.id || payload.campanha_nome || payload.cliente,
+    campaign_name: payload.campaign_name || payload.campanha_nome || payload.campaign?.name || payload.campanha || payload.cliente || null,
+    adset_id: payload.adset_id || payload.ad_group_id || payload.adset?.id || payload.conjunto_id || '',
+    adset_name: payload.adset_name || payload.adset?.name || payload.conjunto_de_anuncio || payload.conjunto_nome || null,
     ad_group_name: payload.ad_group_name || payload.tipo_campanha || null,
-    ad_id: payload.ad_id || '',
-    ad_name: payload.ad_name || null,
+    ad_id: payload.ad_id || payload.ad?.id || payload.anuncio_id || '',
+    ad_name: payload.ad_name || payload.ad?.name || payload.anuncio_nome || payload.anuncio || payload.criativo_nome || null,
     keyword: payload.keyword || '',
     impressions,
     clicks,
@@ -217,11 +219,23 @@ function normalizeMetric(payload) {
     ctr: Number(payload.ctr || (impressions ? (clicks / impressions) * 100 : 0)),
     conversions,
     revenue,
-    roas: Number(payload.roas || (spend ? revenue / spend : 0)),
+    roas: toNumber(payload.roas || payload.purchase_roas?.[0]?.value || (spend ? revenue / spend : 0)),
     date: String(payload.date || payload.data_referencia || payload.data_inicio || '').slice(0, 10)
   };
 }
 
+function getActionValue(actions, actionTypes) {
+  if (!Array.isArray(actions)) return 0;
+  return actions
+    .filter((action) => actionTypes.includes(action.action_type))
+    .reduce((total, action) => total + toNumber(action.value), 0);
+}
+
+function toNumber(value) {
+  if (value === null || value === undefined || value === '') return 0;
+  if (typeof value === 'number') return value;
+  return Number(String(value).replace(',', '.')) || 0;
+}
 function normalizePlatform(value) {
   const text = String(value || '').toLowerCase();
   if (text.includes('facebook') || text.includes('instagram') || text.includes('meta')) return 'meta';

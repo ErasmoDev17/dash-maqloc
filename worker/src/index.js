@@ -1,62 +1,79 @@
 import { getDashboard, getRecentLeads, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
 
+const AUTHENTICATED_EMAILS = [
+  'erasmoads17@gmail.com',
+  'joelma.bezerra@maqloc.com.br',
+  'f.felipe1411@gmail.com'
+];
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const origin = env.CORS_ORIGIN || '*';
+    const corsOrigin = getCorsOrigin(request, env);
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return new Response(null, { status: corsOrigin ? 204 : 403, headers: corsHeaders(corsOrigin) });
     }
 
     try {
       if (request.method === 'GET' && url.pathname === '/api/health') {
-        return json({ ok: true, service: 'dash-maqloc-worker', database: 'd1' }, 200, origin);
+        return json({ ok: true, service: 'dash-maqloc-worker', database: 'd1' }, 200, corsOrigin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/dashboard') {
+        await assertHumanAccess(request, env);
         const filters = {
           period: url.searchParams.get('period') || '7d',
           platform: url.searchParams.get('platform') || 'all',
           startDate: url.searchParams.get('startDate'),
           endDate: url.searchParams.get('endDate')
         };
-        return json(await getDashboard(env.DB, filters), 200, origin);
+        return json(await getDashboard(env.DB, filters), 200, corsOrigin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/leads/recent') {
-        return json(await getRecentLeads(env.DB), 200, origin);
+        await assertHumanAccess(request, env);
+        return json(await getRecentLeads(env.DB), 200, corsOrigin);
       }
 
       if (request.method === 'PATCH' && /^\/api\/leads\/[^/]+\/status$/.test(url.pathname)) {
+        await assertAutomationAccess(request, env);
         assertIngestAuthorization(request, env);
         const id = decodeURIComponent(url.pathname.split('/')[3]);
         const body = await request.json();
-        return json(await updateLeadStatus(env.DB, id, body.status), 200, origin);
+        return json(await updateLeadStatus(env.DB, id, body.status), 200, corsOrigin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/chatwoot/conversations') {
-        return json(await getChatwootConversations(env, url.searchParams.get('inboxId')), 200, origin);
+        await assertHumanAccess(request, env);
+        return json(await getChatwootConversations(env, {
+          inboxId: url.searchParams.get('inboxId'),
+          period: url.searchParams.get('period') || 'today',
+          startDate: url.searchParams.get('startDate'),
+          endDate: url.searchParams.get('endDate')
+        }), 200, corsOrigin);
       }
 
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/lead') {
+        await assertAutomationAccess(request, env);
         assertIngestAuthorization(request, env);
-        return json(await upsertLead(env.DB, await request.json()), 201, origin);
+        return json(await upsertLead(env.DB, await request.json()), 201, corsOrigin);
       }
 
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/metric') {
+        await assertAutomationAccess(request, env);
         assertIngestAuthorization(request, env);
-        return json(await upsertMetric(env.DB, await request.json()), 201, origin);
+        return json(await upsertMetric(env.DB, await request.json()), 201, corsOrigin);
       }
 
-      return json({ ok: false, message: 'Rota nao encontrada.' }, 404, origin);
+      return json({ ok: false, message: 'Rota nao encontrada.' }, 404, corsOrigin);
     } catch (error) {
-      return json({ ok: false, message: error.message || 'Erro interno.' }, error.status || 500, origin);
+      return json({ ok: false, message: error.message || 'Erro interno.' }, error.status || 500, corsOrigin);
     }
   }
 };
 
-async function getChatwootConversations(env, inboxId) {
+async function getChatwootConversations(env, filters = {}) {
   if (!env.CHATWOOT_BASE_URL || !env.CHATWOOT_ACCOUNT_ID || !env.CHATWOOT_API_ACCESS_TOKEN) {
     return { configured: false, conversations: [], inboxes: [] };
   }
@@ -64,10 +81,11 @@ async function getChatwootConversations(env, inboxId) {
   const headers = { api_access_token: env.CHATWOOT_API_ACCESS_TOKEN };
 
   const base = `${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}`;
+  const range = getChatwootDateRange(filters);
 
   const [openRaw, resolvedRaw, inboxResult] = await Promise.all([
-    fetchAllPages(buildChatwootConversationUrl(base, 'open', inboxId), headers, 12),
-    fetchAllPages(buildChatwootConversationUrl(base, 'resolved', inboxId), headers, 12),
+    fetchAllPages(buildChatwootConversationUrl(base, 'open', filters.inboxId), headers, 12),
+    fetchAllPages(buildChatwootConversationUrl(base, 'resolved', filters.inboxId), headers, 12),
     fetch(`${base}/inboxes`, { headers }).then((r) => r.ok ? r.json() : { payload: [] })
   ]);
 
@@ -96,11 +114,59 @@ async function getChatwootConversations(env, inboxId) {
     labels: Array.isArray(conversation.labels) ? conversation.labels : [],
     url: `${env.CHATWOOT_BASE_URL}/app/accounts/${env.CHATWOOT_ACCOUNT_ID}/conversations/${conversation.id}`,
     lastActivityAt: conversation.last_activity_at
-  })).filter(isCustomerConversation);
+  })).filter(isCustomerConversation).filter((conversation) => isConversationInRange(conversation, range));
 
-  return { configured: true, conversations, inboxes };
+  return { configured: true, conversations, inboxes, filters: { ...filters, ...range } };
 }
 
+function getChatwootDateRange({ period = 'today', startDate, endDate } = {}) {
+  const now = new Date();
+  const startOfDay = (date) => {
+    const value = new Date(date);
+    value.setHours(0, 0, 0, 0);
+    return value;
+  };
+  const endOfDay = (date) => {
+    const value = new Date(date);
+    value.setHours(23, 59, 59, 999);
+    return value;
+  };
+
+  if (period === 'custom' && startDate && endDate) {
+    return { startDate, endDate, startTime: startOfDay(`${startDate}T00:00:00`).getTime(), endTime: endOfDay(`${endDate}T00:00:00`).getTime() };
+  }
+
+  if (period === 'yesterday') {
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const date = toDateOnly(yesterday);
+    return { startDate: date, endDate: date, startTime: startOfDay(yesterday).getTime(), endTime: endOfDay(yesterday).getTime() };
+  }
+
+  const days = period === '30d' ? 29 : period === '7d' ? 6 : 0;
+  const start = new Date(now);
+  start.setDate(start.getDate() - days);
+
+  return { startDate: toDateOnly(start), endDate: toDateOnly(now), startTime: startOfDay(start).getTime(), endTime: endOfDay(now).getTime() };
+}
+
+function isConversationInRange(conversation, range) {
+  if (!conversation.lastActivityAt) return true;
+  const activityTime = toTimestamp(conversation.lastActivityAt);
+  if (!activityTime) return true;
+  return activityTime >= range.startTime && activityTime <= range.endTime;
+}
+
+function toTimestamp(value) {
+  const numeric = Number(value);
+  if (Number.isFinite(numeric) && String(value).length <= 10) return numeric * 1000;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.getTime();
+}
+
+function toDateOnly(date) {
+  return date.toISOString().slice(0, 10);
+}
 function buildChatwootConversationUrl(base, status, inboxId) {
   const url = new URL(`${base}/conversations`);
   url.searchParams.set('status', status);
@@ -131,7 +197,8 @@ function normalizeContactText(value) {
 async function fetchAllPages(url, headers, maxPages = 12) {
   const all = [];
   for (let page = 1; page <= maxPages; page++) {
-    const response = await fetch(`${url}&page=${page}`, { headers });
+    const separator = url.includes('?') ? '&' : '?';
+    const response = await fetch(`${url}${separator}page=${page}`, { headers });
     if (!response.ok) return page === 1 ? null : all;
     const data = await response.json();
     const payload = data.data?.payload || data.payload || [];
@@ -139,6 +206,108 @@ async function fetchAllPages(url, headers, maxPages = 12) {
     if (payload.length < 25) break;
   }
   return all;
+}
+
+async function assertHumanAccess(request, env) {
+  const payload = await assertCloudflareAccess(request, env);
+  if (!payload || !isAccessRequired(env)) return;
+
+  const email = String(payload.email || '').toLowerCase();
+  const allowedEmails = getAllowedEmails(env);
+  if (!email || !allowedEmails.includes(email)) {
+    throw httpError(403, 'E-mail nao autorizado no dashboard.');
+  }
+}
+
+async function assertAutomationAccess(request, env) {
+  const payload = await assertCloudflareAccess(request, env);
+  if (!payload || !isAccessRequired(env)) return;
+
+  if (payload.email) return;
+  if (payload.common_name || payload.sub) return;
+
+  throw httpError(403, 'Token do Cloudflare Access invalido para automacao.');
+}
+
+async function assertCloudflareAccess(request, env) {
+  if (!isAccessRequired(env)) return null;
+
+  const token = request.headers.get('Cf-Access-Jwt-Assertion');
+  if (!token) {
+    throw httpError(401, 'Cloudflare Access obrigatorio.');
+  }
+
+  if (!env.ACCESS_AUD || !env.ACCESS_JWKS_URL) {
+    throw httpError(500, 'ACCESS_AUD e ACCESS_JWKS_URL precisam estar configurados no Worker.');
+  }
+
+  return verifyAccessJwt(token, env.ACCESS_AUD, env.ACCESS_JWKS_URL);
+}
+
+async function verifyAccessJwt(token, audience, jwksUrl) {
+  const parts = token.split('.');
+  if (parts.length !== 3) throw httpError(401, 'JWT do Access invalido.');
+
+  const [encodedHeader, encodedPayload, encodedSignature] = parts;
+  const header = JSON.parse(base64UrlDecodeToString(encodedHeader));
+  const payload = JSON.parse(base64UrlDecodeToString(encodedPayload));
+
+  if (header.alg !== 'RS256' || !header.kid) throw httpError(401, 'JWT do Access sem assinatura suportada.');
+  if (!isAudienceValid(payload.aud, audience)) throw httpError(403, 'Audience do Access invalida.');
+
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.exp && payload.exp < now) throw httpError(401, 'JWT do Access expirado.');
+  if (payload.nbf && payload.nbf > now) throw httpError(401, 'JWT do Access ainda nao valido.');
+
+  const jwksResponse = await fetch(jwksUrl);
+  if (!jwksResponse.ok) throw httpError(502, 'Nao foi possivel validar chaves do Cloudflare Access.');
+  const jwks = await jwksResponse.json();
+  const jwk = jwks.keys?.find((key) => key.kid === header.kid);
+  if (!jwk) throw httpError(401, 'Chave do Access nao encontrada.');
+
+  const key = await crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
+
+  const valid = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    base64UrlToUint8Array(encodedSignature),
+    new TextEncoder().encode(`${encodedHeader}.${encodedPayload}`)
+  );
+
+  if (!valid) throw httpError(401, 'Assinatura do Access invalida.');
+  return payload;
+}
+
+function isAudienceValid(value, expected) {
+  return Array.isArray(value) ? value.includes(expected) : value === expected;
+}
+
+function getAllowedEmails(env) {
+  const configured = String(env.ACCESS_ALLOWED_EMAILS || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean);
+  return configured.length ? configured : AUTHENTICATED_EMAILS;
+}
+
+function isAccessRequired(env) {
+  return String(env.REQUIRE_CF_ACCESS || '').toLowerCase() === 'true';
+}
+
+function base64UrlDecodeToString(value) {
+  const bytes = base64UrlToUint8Array(value);
+  return new TextDecoder().decode(bytes);
+}
+
+function base64UrlToUint8Array(value) {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }
 
 function assertIngestAuthorization(request, env) {
@@ -155,15 +324,32 @@ function assertIngestAuthorization(request, env) {
   }
 }
 
+function getCorsOrigin(request, env) {
+  const allowedOrigin = env.CORS_ORIGIN;
+  const requestOrigin = request.headers.get('Origin');
+
+  if (!allowedOrigin) return null;
+  if (!requestOrigin) return allowedOrigin;
+  return requestOrigin === allowedOrigin ? requestOrigin : null;
+}
+
 function json(body, status, origin) {
   return Response.json(body, { status, headers: corsHeaders(origin) });
 }
 
 function corsHeaders(origin) {
-  return {
-    'Access-Control-Allow-Origin': origin,
+  const headers = {
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
     Vary: 'Origin'
   };
+
+  if (origin) headers['Access-Control-Allow-Origin'] = origin;
+  return headers;
+}
+
+function httpError(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
 }

@@ -1,0 +1,274 @@
+﻿{
+    "name":  "Meta Ads Metrics to D1",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "rule":  {
+                                                      "interval":  [
+                                                                       {
+                                                                           "field":  "hours",
+                                                                           "hoursInterval":  6
+                                                                       }
+                                                                   ]
+                                                  }
+                                     },
+                      "id":  "b7df50d8-027b-4f6d-96f8-f69b4208a001",
+                      "name":  "Schedule 6h",
+                      "type":  "n8n-nodes-base.scheduleTrigger",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       -900,
+                                       0
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+
+                                     },
+                      "id":  "9e9c0a21-6d1b-4a8c-9465-6da4d0055c9f",
+                      "name":  "Manual Trigger",
+                      "type":  "n8n-nodes-base.manualTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       -900,
+                                       180
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const apiVersion = $env.META_API_VERSION || \u0027v23.0\u0027;\nconst adAccountId = $env.META_AD_ACCOUNT_ID;\nconst accessToken = $env.META_ACCESS_TOKEN;\n\nif (!adAccountId) throw new Error(\u0027Configure META_AD_ACCOUNT_ID no n8n. Exemplo: act_1234567890\u0027);\nif (!accessToken) throw new Error(\u0027Configure META_ACCESS_TOKEN no n8n.\u0027);\n\nconst today = new Date();\nconst yesterday = new Date(today);\nyesterday.setDate(yesterday.getDate() - 1);\n\nconst toDateOnly = (date) =\u003e date.toISOString().slice(0, 10);\nconst since = $env.META_SINCE || toDateOnly(yesterday);\nconst until = $env.META_UNTIL || toDateOnly(today);\n\nconst fields = [\n  \u0027date_start\u0027,\n  \u0027campaign_id\u0027,\n  \u0027campaign_name\u0027,\n  \u0027adset_id\u0027,\n  \u0027adset_name\u0027,\n  \u0027ad_id\u0027,\n  \u0027ad_name\u0027,\n  \u0027impressions\u0027,\n  \u0027clicks\u0027,\n  \u0027inline_link_clicks\u0027,\n  \u0027spend\u0027,\n  \u0027cpc\u0027,\n  \u0027ctr\u0027,\n  \u0027inline_link_click_ctr\u0027,\n  \u0027actions\u0027,\n  \u0027action_values\u0027,\n  \u0027purchase_roas\u0027\n].join(\u0027,\u0027);\n\nconst query = [\n  [\u0027level\u0027, \u0027ad\u0027],\n  [\u0027fields\u0027, fields],\n  [\u0027time_increment\u0027, \u00271\u0027],\n  [\u0027time_range\u0027, JSON.stringify({ since, until })],\n  [\u0027access_token\u0027, accessToken]\n]\n  .map(([key, value]) =\u003e `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)\n  .join(\u0027\u0026\u0027);\n\nconst account = String(adAccountId).startsWith(\u0027act_\u0027) ? adAccountId : `act_${adAccountId}`;\n\nreturn [{\n  json: {\n    metaUrl: `https://graph.facebook.com/${apiVersion}/${account}/insights?${query}`,\n    since,\n    until\n  }\n}];"
+                                     },
+                      "id":  "ea1ad1ea-bf15-43bb-9691-c87c7fd090c1",
+                      "name":  "Preparar Consulta Meta",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -640,
+                                       80
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "={{ $json.metaUrl }}",
+                                         "options":  {
+                                                         "response":  {
+                                                                          "response":  {
+                                                                                           "responseFormat":  "json"
+                                                                                       }
+                                                                      }
+                                                     }
+                                     },
+                      "id":  "e2d6a3b0-d70f-41bd-8ad9-331610bb8730",
+                      "name":  "Buscar Insights Meta",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       -380,
+                                       80
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const rows = Array.isArray($json.data) ? $json.data : [];\n\nfunction number(value) {\n  if (value === null || value === undefined || value === \u0027\u0027) return 0;\n  if (typeof value === \u0027number\u0027) return value;\n  return Number(String(value).replace(\u0027,\u0027, \u0027.\u0027)) || 0;\n}\n\nfunction actionValue(actions, types) {\n  if (!Array.isArray(actions)) return 0;\n  return actions\n    .filter((action) =\u003e types.includes(action.action_type))\n    .reduce((total, action) =\u003e total + number(action.value), 0);\n}\n\nreturn rows.map((row) =\u003e {\n  const impressions = number(row.impressions);\n  const clicks = number(row.inline_link_clicks || row.clicks);\n  const spend = number(row.spend);\n  const conversions = actionValue(row.actions, [\n    \u0027lead\u0027,\n    \u0027onsite_conversion.lead_grouped\u0027,\n    \u0027onsite_conversion.messaging_conversation_started_7d\u0027,\n    \u0027onsite_conversion.messaging_first_reply\u0027,\n    \u0027messaging_conversation_started_7d\u0027\n  ]);\n  const revenue = actionValue(row.action_values, [\u0027purchase\u0027, \u0027offsite_conversion.fb_pixel_purchase\u0027]);\n\n  return {\n    json: {\n      platform: \u0027meta\u0027,\n      campaign_id: row.campaign_id,\n      campaign_name: row.campaign_name,\n      adset_id: row.adset_id || \u0027\u0027,\n      adset_name: row.adset_name || null,\n      ad_id: row.ad_id || \u0027\u0027,\n      ad_name: row.ad_name || null,\n      impressions,\n      clicks,\n      spend,\n      cpc: number(row.cpc || (clicks ? spend / clicks : 0)),\n      ctr: number(row.inline_link_click_ctr || row.ctr || (impressions ? (clicks / impressions) * 100 : 0)),\n      conversions,\n      revenue,\n      roas: number(row.purchase_roas?.[0]?.value || (spend ? revenue / spend : 0)),\n      date: row.date_start,\n      raw_meta: row\n    }\n  };\n});"
+                                     },
+                      "id":  "f315d8a6-a9bb-443e-b8db-934d3b9d4d01",
+                      "name":  "Normalizar MÃ©tricas Meta",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -120,
+                                       80
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  2
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "valid-campaign-id",
+                                                                                   "leftValue":  "={{ $json.campaign_id }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               },
+                                                                               {
+                                                                                   "id":  "valid-date",
+                                                                                   "leftValue":  "={{ $json.date }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "a9cd15fe-07d1-46be-917b-459ed5182471",
+                      "name":  "MÃ©trica VÃ¡lida?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       140,
+                                       80
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://dash-maqloc.zyra.dev.br/api/ingest/n8n/metric",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "={{ \u0027Bearer \u0027 + $env.DASHBOARD_INGEST_API_TOKEN }}"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "CF-Access-Client-Id",
+                                                                                         "value":  "={{ $env.CF_ACCESS_CLIENT_ID }}"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "CF-Access-Client-Secret",
+                                                                                         "value":  "={{ $env.CF_ACCESS_CLIENT_SECRET }}"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify($json) }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "e0ef1dfb-8518-4148-a712-a2e3a836717e",
+                      "name":  "Enviar MÃ©trica ao Dashboard",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       420,
+                                       0
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "console.log(\u0027MÃ©trica Meta ignorada por falta de campaign_id ou date:\u0027, $json);\nreturn [{ json: { ok: false, skipped: true, reason: \u0027missing_campaign_id_or_date\u0027, payload: $json } }];"
+                                     },
+                      "id":  "f80d8fef-1681-41b2-8dc2-244da31063b6",
+                      "name":  "Log MÃ©trica InvÃ¡lida",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       420,
+                                       180
+                                   ]
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Schedule 6h":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Preparar Consulta Meta",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Manual Trigger":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Preparar Consulta Meta",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Preparar Consulta Meta":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Buscar Insights Meta",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Buscar Insights Meta":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Normalizar MÃ©tricas Meta",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Normalizar MÃ©tricas Meta":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "MÃ©trica VÃ¡lida?",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      },
+                        "MÃ©trica VÃ¡lida?":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Enviar MÃ©trica ao Dashboard",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ],
+                                                               [
+                                                                   {
+                                                                       "node":  "Log MÃ©trica InvÃ¡lida",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1"
+                 },
+    "versionId":  "meta-ads-metrics-to-d1-v1",
+    "meta":  {
+                 "templateCredsSetupCompleted":  false
+             },
+    "id":  "meta-ads-metrics-to-d1",
+    "tags":  [
+
+             ]
+}

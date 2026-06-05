@@ -1,5 +1,7 @@
 # Copie para .dev.vars para executar o Worker localmente.
 # Nunca envie .dev.vars para o GitHub.
+REQUIRE_CF_ACCESS="false"
+CORS_ORIGIN="http://localhost:5173"
 CHATWOOT_BASE_URL="https://chatwoot.seudominio.com"
 CHATWOOT_ACCOUNT_ID="1"
 CHATWOOT_API_ACCESS_TOKEN="seu-token-chatwoot"

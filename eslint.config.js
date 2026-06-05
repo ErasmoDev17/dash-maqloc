@@ -22,6 +22,9 @@ export default [
         URL: 'readonly',
         Response: 'readonly',
         crypto: 'readonly',
+        atob: 'readonly',
+        TextEncoder: 'readonly',
+        TextDecoder: 'readonly',
         document: 'readonly',
         setInterval: 'readonly',
         clearInterval: 'readonly'
