@@ -10,11 +10,16 @@
     "ACCESS_JWKS_URL": "https://shrill-glitter-ff65.cloudflareaccess.com/cdn-cgi/access/certs",
     "ACCESS_ALLOWED_EMAILS": "erasmoads17@gmail.com,joelma.bezerra@maqloc.com.br,f.felipe1411@gmail.com",
     "CHATWOOT_BASE_URL": "https://chat.zyra.dev.br",
-    "CHATWOOT_ACCOUNT_ID": "2"
+    "CHATWOOT_ACCOUNT_ID": "2",
+    "META_API_VERSION": "v23.0",
+    "META_AD_ACCOUNT_ID": "act_4411009235891500"
   },
   "secrets": {
     "required": [
-      "CHATWOOT_API_ACCESS_TOKEN"
+      "CHATWOOT_API_ACCESS_TOKEN",
+      "INGEST_API_TOKEN",
+      "META_ACCESS_TOKEN",
+      "META_SYNC_TOKEN"
     ]
   },
   "assets": {
@@ -32,5 +37,10 @@
       "database_id": "2550ebd7-b09d-4dd3-ac00-36e6db79cfcf",
       "migrations_dir": "worker/migrations"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "0 8,14,21 * * *"
+    ]
+  }
 }

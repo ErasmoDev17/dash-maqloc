@@ -32,6 +32,49 @@ export async function getRecentLeads(db) {
   return results.map(mapLeadRow);
 }
 
+
+export async function insertMetaSyncLog(db, payload) {
+  const now = new Date().toISOString();
+  const log = {
+    id: payload.id || crypto.randomUUID(),
+    source: payload.source || 'meta',
+    mode: payload.mode || 'manual',
+    status: payload.status || 'success',
+    start_date: payload.start_date || null,
+    end_date: payload.end_date || null,
+    synced: Number(payload.synced || 0),
+    duration_ms: Number(payload.duration_ms || 0),
+    message: payload.message || null,
+    raw_payload: JSON.stringify(payload.raw_payload || {}),
+    created_at: payload.created_at || now
+  };
+
+  await db.prepare(`
+    INSERT INTO meta_sync_logs (
+      id, source, mode, status, start_date, end_date, synced,
+      duration_ms, message, raw_payload, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(
+    log.id, log.source, log.mode, log.status, log.start_date, log.end_date,
+    log.synced, log.duration_ms, log.message, log.raw_payload, log.created_at
+  ).run();
+
+  return log;
+}
+
+export async function getMetaSyncLogs(db, limit = 25) {
+  const safeLimit = Math.min(Math.max(Number(limit) || 25, 1), 100);
+  const { results } = await db
+    .prepare('SELECT * FROM meta_sync_logs ORDER BY created_at DESC LIMIT ?')
+    .bind(safeLimit)
+    .all();
+
+  return results.map((row) => ({
+    ...row,
+    raw_payload: parseJson(row.raw_payload)
+  }));
+}
+
 export async function updateLeadStatus(db, id, status) {
   const validStatuses = ['novo', 'atendido', 'qualificado', 'agendado', 'convertido', 'perdido'];
   if (!validStatuses.includes(status)) {
@@ -156,6 +199,14 @@ async function findLeads(db, platform, range) {
   return results.map(mapLeadRow);
 }
 
+function parseJson(value) {
+  try {
+    return JSON.parse(value || '{}');
+  } catch (_) {
+    return {};
+  }
+}
+
 function mapLeadRow(row) {
   return { ...row, responded: Boolean(row.responded) };
 }
@@ -219,7 +270,7 @@ function normalizeMetric(payload) {
     ctr: Number(payload.ctr || (impressions ? (clicks / impressions) * 100 : 0)),
     conversions,
     revenue,
-    roas: toNumber(payload.roas || payload.purchase_roas?.[0]?.value || (spend ? revenue / spend : 0)),
+    roas: toNumber(payload.roas || payload.purchase_roas?.[0]?.value || payload.website_purchase_roas?.[0]?.value || (spend ? revenue / spend : 0)),
     date: String(payload.date || payload.data_referencia || payload.data_inicio || '').slice(0, 10)
   };
 }

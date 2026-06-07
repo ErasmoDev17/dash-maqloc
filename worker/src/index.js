@@ -1,4 +1,5 @@
-import { getDashboard, getRecentLeads, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
+import { fetchMetaAdMetrics, getMetaDateRange } from './metaAds.js';
+import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
 
 const AUTHENTICATED_EMAILS = [
   'erasmoads17@gmail.com',
@@ -7,6 +8,10 @@ const AUTHENTICATED_EMAILS = [
 ];
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(syncMetaMetrics(env, { scheduledTime: controller.scheduledTime }));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const corsOrigin = getCorsOrigin(request, env);
@@ -54,6 +59,21 @@ export default {
         }), 200, corsOrigin);
       }
 
+      if (request.method === 'GET' && url.pathname === '/api/meta/sync/logs') {
+        await assertHumanAccess(request, env);
+        return json({ ok: true, logs: await getMetaSyncLogs(env.DB, url.searchParams.get('limit')) }, 200, corsOrigin);
+      }
+
+      if (request.method === 'POST' && (url.pathname === '/api/meta/sync' || url.pathname === '/api/sync/trigger')) {
+        await assertMetaSyncAccess(request, env);
+        const result = await syncMetaMetrics(env, {
+          startDate: url.searchParams.get('startDate'),
+          endDate: url.searchParams.get('endDate')
+        });
+
+        return json(result, 200, corsOrigin);
+      }
+
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/lead') {
         await assertAutomationAccess(request, env);
         assertIngestAuthorization(request, env);
@@ -72,6 +92,65 @@ export default {
     }
   }
 };
+
+async function syncMetaMetrics(env, options = {}) {
+  const startedAt = Date.now();
+  const mode = options.scheduledTime ? 'scheduled' : 'manual';
+  let range = null;
+
+  try {
+    range = getMetaDateRange(options);
+    const metrics = await fetchMetaAdMetrics(env, { startDate: range.since, endDate: range.until });
+    const saved = [];
+
+    for (const metric of metrics) {
+      saved.push(await upsertMetric(env.DB, metric));
+    }
+
+    const result = {
+      ok: true,
+      source: 'meta',
+      mode,
+      synced: saved.length,
+      dateRange: range,
+      scheduledTime: options.scheduledTime || null
+    };
+
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'meta',
+      mode,
+      status: 'success',
+      start_date: range.since,
+      end_date: range.until,
+      synced: saved.length,
+      duration_ms: Date.now() - startedAt,
+      raw_payload: result
+    });
+
+    return result;
+  } catch (error) {
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'meta',
+      mode,
+      status: 'error',
+      start_date: range?.since || options.startDate || null,
+      end_date: range?.until || options.endDate || null,
+      synced: 0,
+      duration_ms: Date.now() - startedAt,
+      message: error.message || 'Erro ao sincronizar Meta Ads.',
+      raw_payload: { scheduledTime: options.scheduledTime || null }
+    });
+    throw error;
+  }
+}
+
+async function safeInsertMetaSyncLog(db, payload) {
+  try {
+    await insertMetaSyncLog(db, payload);
+  } catch (_) {
+    // O log nao deve impedir a sincronizacao caso a migration ainda nao tenha sido aplicada.
+  }
+}
 
 async function getChatwootConversations(env, filters = {}) {
   if (!env.CHATWOOT_BASE_URL || !env.CHATWOOT_ACCOUNT_ID || !env.CHATWOOT_API_ACCESS_TOKEN) {
@@ -229,6 +308,25 @@ async function assertAutomationAccess(request, env) {
   throw httpError(403, 'Token do Cloudflare Access invalido para automacao.');
 }
 
+async function assertMetaSyncAccess(request, env) {
+  const payload = await assertCloudflareAccess(request, env);
+
+  if (payload?.email && isAccessRequired(env)) {
+    const email = String(payload.email || '').toLowerCase();
+    if (!getAllowedEmails(env).includes(email)) {
+      throw httpError(403, 'E-mail nao autorizado para sincronizar Meta Ads.');
+    }
+    return;
+  }
+
+  if (payload && isAccessRequired(env)) {
+    assertMetaSyncAuthorization(request, env);
+    return;
+  }
+
+  assertMetaSyncAuthorization(request, env);
+}
+
 async function assertCloudflareAccess(request, env) {
   if (!isAccessRequired(env)) return null;
 
@@ -310,6 +408,17 @@ function base64UrlToUint8Array(value) {
   return bytes;
 }
 
+function assertMetaSyncAuthorization(request, env) {
+  const token = env.META_SYNC_TOKEN || env.SYNC_SECRET;
+  if (!token) {
+    throw httpError(500, 'META_SYNC_TOKEN nao configurado no Worker.');
+  }
+
+  if (request.headers.get('Authorization') !== `Bearer ${token}`) {
+    throw httpError(401, 'Nao autorizado para sincronizar Meta Ads.');
+  }
+}
+
 function assertIngestAuthorization(request, env) {
   if (!env.INGEST_API_TOKEN) {
     const error = new Error('INGEST_API_TOKEN nao configurado no Worker.');
@@ -339,7 +448,7 @@ function json(body, status, origin) {
 
 function corsHeaders(origin) {
   const headers = {
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
     Vary: 'Origin'
   };

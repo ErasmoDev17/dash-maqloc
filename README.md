@@ -51,6 +51,7 @@ O schema cria:
 
 - `leads`
 - `campaign_metrics`
+- `meta_sync_logs`
 
 As migrations ficam em `worker/migrations/0001_init.sql`.
 
@@ -61,9 +62,24 @@ As variáveis públicas do Worker ficam versionadas em `wrangler.jsonc`. Nunca c
 ```powershell
 npx.cmd wrangler secret put CHATWOOT_API_ACCESS_TOKEN
 npx.cmd wrangler secret put INGEST_API_TOKEN
+npx.cmd wrangler secret put META_ACCESS_TOKEN
+npx.cmd wrangler secret put META_SYNC_TOKEN
 ```
 
 `INGEST_API_TOKEN` é o token que o n8n enviará no header `Authorization`.
+
+Para a sincronizacao direta com a Meta API, a Etapa 1 prepara estas variaveis:
+
+```text
+META_API_VERSION=v23.0
+META_AD_ACCOUNT_ID=act_4411009235891500
+META_ACCESS_TOKEN=secret no Cloudflare
+META_SYNC_TOKEN=secret no Cloudflare
+```
+
+`META_API_VERSION` e `META_AD_ACCOUNT_ID` ficam em `wrangler.jsonc`. A conta Meta configurada para este projeto e `act_4411009235891500`. `META_ACCESS_TOKEN` e `META_SYNC_TOKEN` nunca devem entrar no GitHub.
+
+Etapa 2: o modulo `worker/src/metaAds.js` prepara a busca server-side na Meta Marketing API, pagina `paging.next` e normaliza os insights para o formato de `campaign_metrics`.
 
 ### 5. Publicar a aplicação Worker
 
@@ -179,14 +195,61 @@ URLs locais:
 - `GET /api/leads/recent`
 - `PATCH /api/leads/:id/status`
 - `GET /api/chatwoot/conversations`
+- `GET /api/meta/sync/logs`
+- `POST /api/meta/sync?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+- `POST /api/sync/trigger?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
 - `POST /api/ingest/n8n/lead`
 - `POST /api/ingest/n8n/metric`
 
-Rotas de leitura exigem Cloudflare Access válido. Rotas de escrita exigem Cloudflare Access válido e:
+Rotas de leitura exigem Cloudflare Access valido. As rotas de ingestao do n8n exigem Cloudflare Access valido e:
 
 ```http
 Authorization: Bearer SEU_INGEST_API_TOKEN
 ```
+
+A sincronizacao Meta pode ser acionada por usuario autorizado no dashboard ou por automacao com:
+
+```http
+Authorization: Bearer SEU_META_SYNC_TOKEN
+```
+
+## Sincronizacao Direta Meta Ads
+
+O dashboard pode buscar metricas direto da Meta Marketing API e gravar no D1 em `campaign_metrics`.
+
+Na tela **Meta Ads**, selecione o periodo desejado e clique em **Sincronizar Meta**. O frontend nao recebe token da Meta nem `META_SYNC_TOKEN`; o Worker autoriza a acao pelo login do Cloudflare Access e faz a chamada server-side para a Meta.
+
+A rota principal continua disponivel para automacoes:
+
+```text
+POST https://dash-maqloc.zyra.dev.br/api/meta/sync?startDate=2026-06-01&endDate=2026-06-30
+```
+
+Tambem existe um alias compativel com a estrutura do outro dashboard:
+
+```text
+POST https://dash-maqloc.zyra.dev.br/api/sync/trigger?startDate=2026-06-01&endDate=2026-06-30
+```
+
+Para n8n, cron-job.org ou qualquer chamada externa, envie os headers:
+
+```http
+Authorization: Bearer SEU_META_SYNC_TOKEN
+CF-Access-Client-Id: SEU_CLIENT_ID
+CF-Access-Client-Secret: SEU_CLIENT_SECRET
+```
+
+Sem `startDate` e `endDate`, o Worker sincroniza ontem ate hoje. Para historico maior, rode mes a mes para evitar limites da Meta API. Veja o guia `docs/meta-ads-backfill.md`.
+
+## Sync Automatico Meta Ads
+
+O Worker tambem possui um Cron Trigger da Cloudflare configurado em `wrangler.jsonc`:
+
+```text
+0 8,14,21 * * *
+```
+
+Ele roda tres vezes ao dia e sincroniza automaticamente ontem ate hoje. Essa janela pequena ajuda a capturar ajustes tardios da Meta sem reprocessar periodos grandes. O backfill historico continua manual e mes a mes pelo guia `docs/meta-ads-backfill.md`. Os resultados de cada sincronizacao ficam em `meta_sync_logs` e podem ser consultados por `GET /api/meta/sync/logs`.
 
 ## n8n
 
@@ -208,7 +271,7 @@ O dashboard exibe nomes e telefones. Antes de popular dados reais no D1:
 - Mantenha o domínio `dash-maqloc.zyra.dev.br` protegido pelo Cloudflare Access.
 - Não divulgue a URL Pages antiga nem a URL `workers.dev`.
 - Configure Service Token para automações do n8n.
-- Mantenha `CHATWOOT_API_ACCESS_TOKEN` e `INGEST_API_TOKEN` somente como secrets.
+- Mantenha `CHATWOOT_API_ACCESS_TOKEN`, `INGEST_API_TOKEN`, `META_ACCESS_TOKEN` e `META_SYNC_TOKEN` somente como secrets.
 
 ## Observação
 

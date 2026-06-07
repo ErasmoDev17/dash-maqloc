@@ -13,7 +13,7 @@
     "start": "node server/index.js",
     "lint": "eslint .",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:migrate:remote": "wrangler d1 migrations apply dash-maqloc-db --remote",
     "deploy:worker": "wrangler deploy",
     "deploy:pages": "wrangler pages deploy dist --project-name dash-maqloc"
   },

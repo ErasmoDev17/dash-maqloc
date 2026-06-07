@@ -16,7 +16,7 @@ import { LeadsTable } from './components/LeadsTable.jsx';
 import { OrganicLeadsTable } from './components/OrganicLeadsTable.jsx';
 import { RecentContacts } from './components/RecentContacts.jsx';
 import { TopAdsTable } from './components/TopAdsTable.jsx';
-import { getChatwootConversations, getDashboard } from './services/api.js';
+import { getChatwootConversations, getDashboard, syncMetaAds } from './services/api.js';
 import { formatCurrency, formatNumber, formatPercent, formatRatio } from './utils/formatters.js';
 
 const menu = [
@@ -53,7 +53,9 @@ export default function App() {
   const [crmCustomRange, setCrmCustomRange] = useState({ startDate: '', endDate: '' });
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState('');
-  const [refreshKey, setRefreshKey]     = useState(0);
+    const [syncingMeta, setSyncingMeta]   = useState(false);
+  const [syncMessage, setSyncMessage]   = useState('');
+const [refreshKey, setRefreshKey]     = useState(0);
   const page = pages[activeView];
 
   const params = useMemo(
@@ -91,18 +93,39 @@ export default function App() {
     return () => { active = false; clearInterval(timer); };
   }, [activeView, crmInboxId, crmPeriod, crmCustomRange, refreshKey]);
 
+  async function handleMetaSync() {
+    try {
+      if (period === 'custom' && (!customRange.startDate || !customRange.endDate)) {
+        setError('Selecione data inicial e final para sincronizar Meta Ads.');
+        return;
+      }
+
+      setSyncingMeta(true);
+      setError('');
+      setSyncMessage('');
+      const result = await syncMetaAds(getSyncDateRange(period, customRange));
+      setSyncMessage(`Meta Ads sincronizado: ${formatNumber(result.synced)} registros salvos.`);
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      setError(err.message || 'Erro ao sincronizar Meta Ads.');
+    } finally {
+      setSyncingMeta(false);
+    }
+  }
   const summary = data?.summary || {};
   const kpis = [
     { label: 'Investimento', value: formatCurrency(summary.investment), detail: 'Mídia paga',           tone: 'blue'   },
     { label: 'Leads',        value: formatNumber(summary.leads),        detail: 'Conversas WhatsApp',    tone: 'green'  },
     { label: 'CPL',          value: formatCurrency(summary.cpl),        detail: 'Custo por lead',        tone: 'yellow' },
-    { label: 'Receita',      value: formatCurrency(summary.revenue),    detail: 'Quando disponível',     tone: 'red'    },
-    { label: 'ROAS',         value: formatRatio(summary.roas),          detail: 'Receita / investimento', tone: 'green' },
+    { label: 'Valor Usado',  value: formatCurrency(summary.investment), detail: 'Total gasto',           tone: 'red'    },
+    { label: 'ROAS',         value: formatRatio(summary.roas),          detail: 'Retorno / valor usado', tone: 'green' },
     { label: 'Conversão',    value: formatPercent(summary.conversionRate), detail: 'Leads por clique',   tone: 'blue'   }
   ];
 
   const inputCls = 'rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#1A1A2E] focus:outline-none focus:border-purple-soft dark:border-white/10 dark:bg-[#182033] dark:text-slate-100';
   const iconBtnCls = 'grid h-9 w-9 place-items-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] transition hover:border-purple-soft hover:text-purple-mid dark:border-white/10 dark:bg-[#182033] dark:text-slate-400 dark:hover:text-purple-soft';
+
+    const primaryBtnCls = 'inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-purple-mid bg-purple-mid px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-dark disabled:cursor-not-allowed disabled:opacity-60 dark:border-purple-soft dark:bg-purple-mid dark:hover:bg-purple-dark';
 
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-[#1A1A2E] transition-colors dark:bg-[#0b0f17] dark:text-slate-100">
@@ -195,6 +218,12 @@ export default function App() {
                   )}
                 </>
               )}
+              {activeView === 'meta' && (
+                <button type="button" onClick={handleMetaSync} disabled={syncingMeta} className={primaryBtnCls}>
+                  <RefreshCw size={16} className={syncingMeta ? 'animate-spin' : ''} />
+                  <span>{syncingMeta ? 'Sincronizando' : 'Sincronizar Meta'}</span>
+                </button>
+              )}
               {activeView === 'crm' && (
                 <>
                   <select value={crmPeriod} onChange={(e) => setCrmPeriod(e.target.value)} className={inputCls}>
@@ -224,6 +253,12 @@ export default function App() {
               {error}
             </div>
           )}
+          {syncMessage && activeView === 'meta' && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-300">
+              {syncMessage}
+            </div>
+          )}
+
           {activeView !== 'crm' && data?.setupWarnings?.length > 0 && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-400">
               {data.setupWarnings.map((w) => <p key={w}>{w}</p>)}
@@ -283,4 +318,30 @@ function KpiGrid({ items }) {
       {items.map((item) => <KpiCard key={item.label} {...item} />)}
     </div>
   );
+}
+function getSyncDateRange(period, customRange) {
+  if (period === 'custom' && customRange.startDate && customRange.endDate) {
+    return { startDate: customRange.startDate, endDate: customRange.endDate };
+  }
+
+  const now = new Date();
+  const end = new Date(now);
+  const start = new Date(now);
+
+  if (period === 'yesterday') {
+    start.setDate(start.getDate() - 1);
+    end.setDate(end.getDate() - 1);
+  } else if (period === '7d') {
+    start.setDate(start.getDate() - 6);
+  } else if (period === '30d') {
+    start.setDate(start.getDate() - 29);
+  }
+
+  return { startDate: toDateInputValue(start), endDate: toDateInputValue(end) };
+}
+
+function toDateInputValue(date) {
+  const value = new Date(date);
+  value.setMinutes(value.getMinutes() - value.getTimezoneOffset());
+  return value.toISOString().slice(0, 10);
 }

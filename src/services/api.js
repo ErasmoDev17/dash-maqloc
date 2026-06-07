@@ -37,3 +37,7 @@ export function updateLeadStatus(id, status) {
     body: JSON.stringify({ status })
   });
 }
+export function syncMetaAds(params = {}) {
+  const search = new URLSearchParams(params).toString();
+  return request(`/meta/sync${search ? `?${search}` : ''}`, { method: 'POST' });
+}

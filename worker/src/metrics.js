@@ -23,17 +23,32 @@ export function getDateRange({ period, startDate, endDate }) {
 export function calculateSummary(metrics, leads) {
   const totals = metrics.reduce(
     (acc, item) => {
-      acc.spend += toNumber(item.spend);
+      const spend = toNumber(item.spend);
+      const revenue = toNumber(item.revenue);
+      const roas = toNumber(item.roas);
+
+      acc.spend += spend;
       acc.impressions += toNumber(item.impressions);
       acc.clicks += toNumber(item.clicks);
       acc.conversions += toNumber(item.conversions);
-      acc.revenue += toNumber(item.revenue);
+      acc.revenue += revenue || (roas && spend ? roas * spend : 0);
+      acc.roasWeight += roas && spend ? roas * spend : 0;
+      acc.roasSpend += roas && spend ? spend : 0;
+      acc.roasTotal += roas;
+      acc.roasCount += roas ? 1 : 0;
       return acc;
     },
-    { spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0 }
+    { spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0, roasWeight: 0, roasSpend: 0, roasTotal: 0, roasCount: 0 }
   );
 
   const leadCount = leads.length || totals.conversions;
+  const roas = totals.roasSpend
+    ? totals.roasWeight / totals.roasSpend
+    : totals.spend
+      ? totals.revenue / totals.spend
+      : totals.roasCount
+        ? totals.roasTotal / totals.roasCount
+        : 0;
 
   return {
     investment: totals.spend,
@@ -42,7 +57,7 @@ export function calculateSummary(metrics, leads) {
     leads: leadCount,
     cpl: leadCount ? totals.spend / leadCount : 0,
     revenue: totals.revenue,
-    roas: totals.spend ? totals.revenue / totals.spend : 0,
+    roas,
     conversionRate: totals.clicks ? (leadCount / totals.clicks) * 100 : 0
   };
 }
@@ -51,10 +66,15 @@ export function buildEvolution(metrics) {
   const values = new Map();
 
   for (const metric of metrics) {
-    const current = values.get(metric.date) || { date: metric.date, spend: 0, conversions: 0, revenue: 0 };
-    current.spend += toNumber(metric.spend);
+    const spend = toNumber(metric.spend);
+    const roas = toNumber(metric.roas);
+    const revenue = toNumber(metric.revenue) || (roas && spend ? roas * spend : 0);
+    const current = values.get(metric.date) || { date: metric.date, spend: 0, conversions: 0, revenue: 0, roasWeight: 0, roasSpend: 0 };
+    current.spend += spend;
     current.conversions += toNumber(metric.conversions);
-    current.revenue += toNumber(metric.revenue);
+    current.revenue += revenue;
+    current.roasWeight += roas && spend ? roas * spend : 0;
+    current.roasSpend += roas && spend ? spend : 0;
     values.set(metric.date, current);
   }
 
@@ -63,7 +83,7 @@ export function buildEvolution(metrics) {
     .map((item) => ({
       date: item.date.slice(5),
       cpa: item.conversions ? item.spend / item.conversions : 0,
-      roas: item.spend ? item.revenue / item.spend : 0,
+      roas: item.roasSpend ? item.roasWeight / item.roasSpend : (item.spend ? item.revenue / item.spend : 0),
       conversas: item.conversions
     }));
 }
