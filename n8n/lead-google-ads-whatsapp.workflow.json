@@ -1,0 +1,257 @@
+{
+  "name": "Lead Google Ads - WhatsApp Maqloc",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-google-ads",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 300],
+      "id": "gg001-webhook",
+      "name": "Webhook",
+      "webhookId": "gg001-webhook-id"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "g001",
+              "name": "nome",
+              "value": "={{ $json.body.nome || $json.body.first_name || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "g002",
+              "name": "telefone",
+              "value": "={{ ($json.body.telefone || $json.body.phone || '').replace(/\\D/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "g003",
+              "name": "email",
+              "value": "={{ $json.body.email || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "g004",
+              "name": "utm_source",
+              "value": "={{ $json.body.utm_source || 'google' }}",
+              "type": "string"
+            },
+            {
+              "id": "g005",
+              "name": "utm_medium",
+              "value": "={{ $json.body.utm_medium || 'cpc' }}",
+              "type": "string"
+            },
+            {
+              "id": "g006",
+              "name": "utm_campaign",
+              "value": "={{ $json.body.utm_campaign || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "g007",
+              "name": "utm_content",
+              "value": "={{ $json.body.utm_content || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "g008",
+              "name": "utm_term",
+              "value": "={{ $json.body.utm_term || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "g009",
+              "name": "gclid",
+              "value": "={{ $json.body.gclid || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "g010",
+              "name": "wbraid",
+              "value": "={{ $json.body.wbraid || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "g011",
+              "name": "gbraid",
+              "value": "={{ $json.body.gbraid || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "g012",
+              "name": "external_id",
+              "value": "={{ $json.body.gclid || $json.body.wbraid || $json.body.gbraid || (($json.body.telefone || $json.body.phone || '').replace(/\\D/g, '') + '_google') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [224, 300],
+      "id": "gg002-normaliza",
+      "name": "Normaliza"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "lead_google_ads",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "condition": "eq",
+              "keyValue": "={{ $json.telefone }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [448, 300],
+      "id": "gg003-busca",
+      "name": "Busca Lead Supabase",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "jDHaN91gsVGi91Z7",
+          "name": "Supabase Maqloc"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "g013",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [672, 300],
+      "id": "gg004-ifnovo",
+      "name": "LeadNovo?"
+    },
+    {
+      "parameters": {
+        "tableId": "lead_google_ads",
+        "fieldsUi": {
+          "fieldValues": [
+            { "fieldId": "nome", "fieldValue": "={{ $('Normaliza').item.json.nome }}" },
+            { "fieldId": "telefone", "fieldValue": "={{ $('Normaliza').item.json.telefone }}" },
+            { "fieldId": "email", "fieldValue": "={{ $('Normaliza').item.json.email }}" },
+            { "fieldId": "utm_source", "fieldValue": "={{ $('Normaliza').item.json.utm_source }}" },
+            { "fieldId": "utm_medium", "fieldValue": "={{ $('Normaliza').item.json.utm_medium }}" },
+            { "fieldId": "utm_campaign", "fieldValue": "={{ $('Normaliza').item.json.utm_campaign }}" },
+            { "fieldId": "utm_content", "fieldValue": "={{ $('Normaliza').item.json.utm_content }}" },
+            { "fieldId": "utm_term", "fieldValue": "={{ $('Normaliza').item.json.utm_term }}" },
+            { "fieldId": "gclid", "fieldValue": "={{ $('Normaliza').item.json.gclid }}" },
+            { "fieldId": "wbraid", "fieldValue": "={{ $('Normaliza').item.json.wbraid }}" },
+            { "fieldId": "gbraid", "fieldValue": "={{ $('Normaliza').item.json.gbraid }}" },
+            { "fieldId": "data_de_entrada", "fieldValue": "={{ $now.toISO() }}" }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [896, 200],
+      "id": "gg005-cria",
+      "name": "Cria Lead Supabase",
+      "credentials": {
+        "supabaseApi": {
+          "id": "jDHaN91gsVGi91Z7",
+          "name": "Supabase Maqloc"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dash-maqloc.zyra.dev.br/api/ingest/n8n/lead",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.INGEST_API_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"nome\": \"{{ $('Normaliza').item.json.nome }}\",\n  \"telefone\": \"{{ $('Normaliza').item.json.telefone }}\",\n  \"email\": \"{{ $('Normaliza').item.json.email }}\",\n  \"origem\": \"google\",\n  \"origem_detalhe\": \"{{ $('Normaliza').item.json.utm_medium }}\",\n  \"external_id\": \"{{ $('Normaliza').item.json.external_id }}\",\n  \"campanha_id\": \"{{ $('Normaliza').item.json.utm_campaign }}\",\n  \"adset_id\": \"{{ $('Normaliza').item.json.utm_medium }}\",\n  \"ad_id\": \"{{ $('Normaliza').item.json.utm_content }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 200],
+      "id": "gg006-dashboard",
+      "name": "EnviaDashboard",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [896, 416],
+      "id": "gg007-noop",
+      "name": "Lead Existente"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Normaliza", "type": "main", "index": 0 }]]
+    },
+    "Normaliza": {
+      "main": [[{ "node": "Busca Lead Supabase", "type": "main", "index": 0 }]]
+    },
+    "Busca Lead Supabase": {
+      "main": [[{ "node": "LeadNovo?", "type": "main", "index": 0 }]]
+    },
+    "LeadNovo?": {
+      "main": [
+        [{ "node": "Cria Lead Supabase", "type": "main", "index": 0 }],
+        [{ "node": "Lead Existente", "type": "main", "index": 0 }]
+      ]
+    },
+    "Cria Lead Supabase": {
+      "main": [[{ "node": "EnviaDashboard", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "instanceId": "b21a817e968fed28f108e9c43765403d743f16932efaa7e94fc421e9d9221fc1"
+  }
+}

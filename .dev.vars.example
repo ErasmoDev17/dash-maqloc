@@ -1,4 +1,4 @@
-# Copie para .dev.vars para executar o Worker localmente.
+﻿# Copie para .dev.vars para executar o Worker localmente.
 # Nunca envie .dev.vars para o GitHub.
 REQUIRE_CF_ACCESS="false"
 CORS_ORIGIN="http://localhost:5173"
@@ -12,3 +12,12 @@ META_API_VERSION="v23.0"
 META_AD_ACCOUNT_ID="act_SEU_AD_ACCOUNT_ID"
 META_ACCESS_TOKEN="seu-token-meta-long-lived"
 META_SYNC_TOKEN="troque-por-um-token-seguro-para-sync-meta"
+
+# Supabase - sincronização de leads antigos/externos para o D1
+SUPABASE_URL="https://seu-projeto.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="sua-service-role-key"
+SUPABASE_SYNC_TOKEN="troque-por-um-token-seguro-para-sync-supabase"
+
+# Backup automatizado do D1 - Etapa 1.3
+# Token da Cloudflare com escopo minimo (D1:Edit) para gerar o export via API.
+CLOUDFLARE_API_TOKEN="seu-cloudflare-api-token-com-permissao-d1-edit"

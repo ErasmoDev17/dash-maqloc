@@ -1,0 +1,947 @@
+{
+  "name": "Tracker de Campanha - Maqloc v2",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "",
+        "height": 832,
+        "width": 3504,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-112, -112],
+      "typeVersion": 1,
+      "id": "37ef34c3-ed2e-4d77-9777-ef260c9ed453",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-meta-ads",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 352],
+      "id": "9ba783fa-9cf2-4fdd-9ad5-265d25f2ad82",
+      "name": "Webhook",
+      "webhookId": "b10ebf7f-e7dc-4c8a-b225-19e0fd88cbd4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "047b6345-bbf2-4b1d-a83b-4ade1f7e7fd3",
+              "leftValue": "={{ $json.body.data.key.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [240, 352],
+      "id": "dee824fe-f265-46b3-8ab4-5d0206d27f52",
+      "name": "fromMe2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "89620d9a-a3e9-4fc3-b9f8-03f98d153908",
+              "name": "lead.nome",
+              "value": "={{ $json.body.data.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "b99c3527-b8ee-4025-a95c-8eb2b30687a4",
+              "name": "lead.telefone",
+              "value": "={{ $json.body.data.key.remoteJid.includes(\"@s.whatsapp.net\") ? $json.body.data.key.remoteJid.split(\"@\")[0] : $json.body.data.key.remoteJidAlt.includes(\"@s.whatsapp.net\") ? $json.body.data.key.remoteJidAlt.split(\"@\")[0] : $json.body.data.key.remoteJid.split(\"@\")[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "a878f71b-4d0e-4e70-931f-7103c5a2e407",
+              "name": "tracking.ctwaclid",
+              "value": "={{ $json.body.data.contextInfo.externalAdReply.ctwaClid }}",
+              "type": "string"
+            },
+            {
+              "id": "e8dcc44c-683b-4234-9176-74d159c43261",
+              "name": "tracking.source_id",
+              "value": "={{ $json.body.data.contextInfo.externalAdReply.sourceId }}",
+              "type": "string"
+            },
+            {
+              "id": "326f9fce-dbff-41b7-a345-ed4cd7755276",
+              "name": "tracking.token",
+              "value": "={{ $env.META_ACCESS_TOKEN }}",
+              "type": "string"
+            },
+            {
+              "id": "8c350dcd-acc6-43ca-bd97-f1463e90b046",
+              "name": "tracking.pixel",
+              "value": "876103905303754",
+              "type": "string"
+            },
+            {
+              "id": "0767432d-5bce-487c-b342-cee567f2d7fb",
+              "name": "anuncio.titulo",
+              "value": "={{ $json.body.data.contextInfo.externalAdReply.title }}",
+              "type": "string"
+            },
+            {
+              "id": "f391a01b-30bb-4734-baf0-e1804c443b71",
+              "name": "anuncio.tipo_midia",
+              "value": "={{(() => {\n  const type = $input.item.json.body.data.contextInfo.externalAdReply.mediaType;\n  if (type === 2) return 'video';\n  if (type === 1) return 'image';\n  return 'unknown';\n})()}}",
+              "type": "string"
+            },
+            {
+              "id": "b06088da-bbb6-4075-b083-c961901f6b22",
+              "name": "anuncio.thumbnail_url",
+              "value": "={{ $json.body.data.contextInfo.externalAdReply.thumbnailUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "df0037a3-dd56-4106-b4e5-9d97bbe26575",
+              "name": "anuncio.url",
+              "value": "={{ $json.body.data.contextInfo.externalAdReply.mediaUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "9834b7d8-6012-478a-a8e6-edc14b922783",
+              "name": "event.data",
+              "value": "={{ $json.body.data.messageTimestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "b7a00e46-b33e-4d32-abdd-5c7608d1e5e6",
+              "name": "lead.mensagem",
+              "value": "={{ $json.body.data.message.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "e9bd2d44-bca6-43ae-8894-e791cd5a183e",
+              "name": "sourceApp",
+              "value": "={{ $json.body.data.contextInfo.externalAdReply.sourceApp }}",
+              "type": "string"
+            },
+            {
+              "id": "b6e55b05-ba5e-4f3f-8a63-cd7f6f86e513",
+              "name": "conversionSource",
+              "value": "={{ $json.body.data.contextInfo.conversionSource }}",
+              "type": "string"
+            },
+            {
+              "id": "72208285-d33e-414e-8428-cebab76b23bf",
+              "name": "source",
+              "value": "={{ $json.body.data.source }}",
+              "type": "string"
+            },
+            {
+              "id": "9620f792-04c0-458d-9f91-097b59675093",
+              "name": "chatwootMessageId",
+              "value": "={{ $json.body.data.chatwootMessageId }}",
+              "type": "number"
+            },
+            {
+              "id": "1743837f-7ba7-4cc5-a83c-e1f419144f5a",
+              "name": "chatwootInboxId",
+              "value": "={{ $json.body.data.chatwootInboxId }}",
+              "type": "number"
+            },
+            {
+              "id": "b61c5a24-4686-4dd5-95d1-3c203fdf468a",
+              "name": "chatwootConversationId",
+              "value": "={{ $json.body.data.chatwootConversationId }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [432, 352],
+      "id": "a1dabf51-8a9b-485c-ac2c-8e79f15cda1f",
+      "name": "Normaliza"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a26896cf-7941-45a9-ba77-0872c1050346",
+              "leftValue": "={{ $json.tracking.ctwaclid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [608, 352],
+      "id": "f2af3117-fd9c-4be1-ab70-ef1c554024ea",
+      "name": "Anuncio?"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "lead_meta_ads",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "condition": "eq",
+              "keyValue": "={{ $('Normaliza').item.json.lead.telefone }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [816, 80],
+      "id": "fdb34d41-3dca-4d1b-8743-a37bcbf73934",
+      "name": "Busca Lead no BD",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "jDHaN91gsVGi91Z7",
+          "name": "Supabase Maqloc"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "48b8efb5-186f-496d-8107-b2ad34532bd5",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1040, 80],
+      "id": "353246c3-a7d3-4637-82e0-2b36d76bd22c",
+      "name": "LeadNovo?"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v24.0/{{ $('Normaliza').item.json.tracking.source_id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{ $('Normaliza').item.json.tracking.token }}"
+            },
+            {
+              "name": "fields",
+              "value": "name,adset{id,name},campaign{id,name}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1264, 64],
+      "id": "250dd9f5-a22e-4ea6-8d10-776310da9c66",
+      "name": "BuscaRastreio",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "tableId": "lead_meta_ads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "campanha",
+              "fieldValue": "={{ $json.campaign?.name ?? '' }}"
+            },
+            {
+              "fieldId": "conjunto_de_anuncio",
+              "fieldValue": "={{ $json.adset?.name ?? '' }}"
+            },
+            {
+              "fieldId": "ctwaclid",
+              "fieldValue": "={{ $('Normaliza').item.json.tracking.ctwaclid }}"
+            },
+            {
+              "fieldId": "source_id",
+              "fieldValue": "={{ $('Normaliza').item.json.tracking.source_id }}"
+            },
+            {
+              "fieldId": "data_de_entrada",
+              "fieldValue": "={{ $('Normaliza').item.json.event.data.toDateTime('s').toISO() }}"
+            },
+            {
+              "fieldId": "nome",
+              "fieldValue": "={{ $('Normaliza').item.json.lead.nome }}"
+            },
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $('Normaliza').item.json.lead.telefone }}"
+            },
+            {
+              "fieldId": "mensagem_do_lead",
+              "fieldValue": "={{ $('Normaliza').item.json.lead.mensagem }}"
+            },
+            {
+              "fieldId": "link_whatsapp",
+              "fieldValue": "=https://wa.me/{{ $('Normaliza').item.json.lead.telefone }}"
+            },
+            {
+              "fieldId": "titulo",
+              "fieldValue": "={{ $('Normaliza').item.json.anuncio.titulo }}"
+            },
+            {
+              "fieldId": "thumbnail_url",
+              "fieldValue": "={{ $('Normaliza').item.json.anuncio.thumbnail_url }}"
+            },
+            {
+              "fieldId": "url_do_anuncio",
+              "fieldValue": "={{ $('Normaliza').item.json.anuncio.url }}"
+            },
+            {
+              "fieldId": "tipo_de_anuncio",
+              "fieldValue": "={{ $('Normaliza').item.json.anuncio.tipo_midia }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1488, 64],
+      "id": "c7508140-0681-42ad-aaa9-c189521e3d90",
+      "name": "Create Lead",
+      "credentials": {
+        "supabaseApi": {
+          "id": "jDHaN91gsVGi91Z7",
+          "name": "Supabase Maqloc"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dash-maqloc.zyra.dev.br/api/ingest/n8n/lead",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.INGEST_API_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"nome\": \"{{ $('Normaliza').item.json.lead.nome }}\",\n  \"telefone\": \"{{ $('Normaliza').item.json.lead.telefone }}\",\n  \"origem\": \"meta\",\n  \"origem_detalhe\": \"whatsapp\",\n  \"external_id\": \"{{ $('Normaliza').item.json.tracking.ctwaclid }}\",\n  \"campanha_id\": \"{{ $('BuscaRastreio').item.json.campaign?.id ?? '' }}\",\n  \"adset_id\": \"{{ $('BuscaRastreio').item.json.adset?.id ?? '' }}\",\n  \"ad_id\": \"{{ $('Normaliza').item.json.tracking.source_id }}\",\n  \"chatwoot_conversation_id\": {{ $('Normaliza').item.json.chatwootConversationId }},\n  \"created_at\": \"{{ $('Normaliza').item.json.event.data.toDateTime('s').toISO() }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1712, 64],
+      "id": "aa111111-1111-1111-1111-111111111111",
+      "name": "EnviaDashboard_Meta",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "formatDate",
+        "date": "={{ $now }}",
+        "format": "X",
+        "outputFieldName": "datatimestamp",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [1936, 64],
+      "id": "0ef29c75-a015-4e1c-acf9-cc590d775baa",
+      "name": "Date & Time"
+    },
+    {
+      "parameters": {
+        "type": "SHA256",
+        "value": "={{ $('Normaliza').item.json.lead.telefone }}",
+        "dataPropertyName": "hash_phone"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [2160, 64],
+      "id": "7c74f926-6a7b-4f1c-932b-538ae60aa60a",
+      "name": "CryptoPhone"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v24.0/{{ $('Normaliza').item.json.tracking.source_id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{ $('Normaliza').item.json.tracking.token }}"
+            },
+            {
+              "name": "fields",
+              "value": "tracking_specs"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "53fe2fee-3272-4b73-a27a-8aedf97a6b25",
+      "name": "BuscaPixel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2368, 64]
+    },
+    {
+      "parameters": {
+        "jsCode": "function findDatasetAndPage(jsonObj) {\n    let result = { dataset: [], page: [] };\n    function searchInObject(obj) {\n        if (obj && typeof obj === 'object') {\n            if (obj['dataset']) { result.dataset.push(...obj['dataset']); }\n            else if (obj['fb_pixel']) { result.dataset.push(...obj['fb_pixel']); }\n            if (obj['page']) { result.page.push(...obj['page']); }\n            for (let key in obj) {\n                if (obj.hasOwnProperty(key) && typeof obj[key] === 'object') { searchInObject(obj[key]); }\n            }\n        }\n    }\n    searchInObject(jsonObj);\n    return result;\n}\n\nconst inputData = $input.all();\nlet finalResult = [];\n\ninputData.forEach(item => {\n    const datasetsAndPages = findDatasetAndPage(item.json);\n    if (datasetsAndPages.dataset.length > 0 || datasetsAndPages.page.length > 0) {\n        finalResult.push({ json: datasetsAndPages });\n    }\n});\n\nreturn finalResult;"
+      },
+      "id": "d7ae2152-0783-4544-af04-6fb97a58fc18",
+      "name": "Extrair ID pixel e page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2576, 64]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v24.0/{{ $('Normaliza').item.json.tracking.pixel }}/events",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{ $('Normaliza').item.json.tracking.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"data\": [\n    {\n      \"action_source\": \"business_messaging\",\n      \"event_name\": \"LeadSubmitted\",\n      \"event_time\": {{ $('Date & Time').item.json.datatimestamp }},\n      \"messaging_channel\": \"whatsapp\",\n      \"user_data\": {\n        \"ph\": \"{{ $('CryptoPhone').item.json.hash_phone }}\",\n        \"ctwa_clid\": \"{{ $('Normaliza').item.json.tracking.ctwaclid }}\",\n        \"page_id\": \"{{ $json.page[0] }}\"\n      }\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "226ac85e-523f-4d5a-b071-24f06da41f7b",
+      "name": "EnviaLead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2784, 64]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1264, 256],
+      "id": "ace3362d-ca69-4ee2-8b31-4fe84384f691",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "93799ea7-0b1e-4897-8295-9d4355ea2aef",
+              "leftValue": "={{ $('Normaliza').item.json.sourceApp }}",
+              "rightValue": "facebook",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1488, 352],
+      "id": "8029b3f4-1b0c-4920-8885-ba5b72d7ac8c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://chatwoot.agenciainsightads.com.br/api/v1/accounts/2/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "api_access_token", "value": "={{ $env.CHATWOOT_API_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $('Normaliza').item.json.lead.nome }}\",\n  \"phone_number\": \"+{{ $('Normaliza').item.json.lead.telefone }}\",\n  \"identifier\": \"{{ $('Normaliza').item.json.lead.telefone }}\",\n  \"custom_attributes\": {\n    \"origem\": \"meta_ads\",\n    \"ctwaclid\": \"{{ $('Normaliza').item.json.tracking.ctwaclid }}\",\n    \"source_app\": \"{{ $('Normaliza').item.json.sourceApp }}\",\n    \"ad_source_id\": \"{{ $('Normaliza').item.json.tracking.source_id }}\"\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [1712, 256],
+      "id": "bb8ec586-4087-4fda-8814-24e239eae381",
+      "name": "Cria/Atualiza contato"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://chatwoot.agenciainsightads.com.br/api/v1/accounts/2/conversations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "api_access_token", "value": "={{ $env.CHATWOOT_API_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"source_id\": \"{{ $('Normaliza').item.json.lead.telefone }}\",\n  \"inbox_id\": 7,\n  \"contact_id\": {{ $('Cria/Atualiza contato').item.json.payload.contact.id }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [1936, 256],
+      "id": "67217980-79c4-42e9-b863-4724fd6fd256",
+      "name": "Cria/Obter conversa"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.agenciainsightads.com.br/api/v1/accounts/2/conversations/{{ $('Cria/Obter conversa').item.json.id }}/labels",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "api_access_token", "value": "={{ $env.CHATWOOT_API_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"lead-whatsapp\", \"ads-meta\"]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [2160, 256],
+      "id": "a4b5ce02-c2d1-4a13-a511-dace55cfc107",
+      "name": "Aplica Etiquetas"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [2368, 256],
+      "id": "3d446651-869b-41f7-9379-376b3e02dc78",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://chatwoot.agenciainsightads.com.br/api/v1/accounts/2/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "api_access_token", "value": "={{ $env.CHATWOOT_API_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $('Normaliza').item.json.lead.nome }}\",\n  \"phone_number\": \"+{{ $('Normaliza').item.json.lead.telefone }}\",\n  \"identifier\": \"{{ $('Normaliza').item.json.lead.telefone }}\",\n  \"custom_attributes\": {\n    \"origem\": \"google_ads\",\n    \"source_app\": \"{{ $('Normaliza').item.json.sourceApp }}\"\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [1712, 448],
+      "id": "eee6cff5-ef2e-407f-9799-979a069056c5",
+      "name": "Cria/Atualiza contato1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://chatwoot.agenciainsightads.com.br/api/v1/accounts/2/conversations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "api_access_token", "value": "={{ $env.CHATWOOT_API_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"source_id\": \"{{ $('Normaliza').item.json.lead.telefone }}\",\n  \"inbox_id\": 7,\n  \"contact_id\": {{ $('Cria/Atualiza contato1').item.json.payload.contact.id }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [1936, 448],
+      "id": "b8320b60-166d-42aa-bf97-53a4d52dff69",
+      "name": "Cria/Obter conversa1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.agenciainsightads.com.br/api/v1/accounts/2/conversations/{{ $('Cria/Obter conversa1').item.json.id }}/labels",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "api_access_token", "value": "={{ $env.CHATWOOT_API_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"lead-whatsapp\", \"ads-google\"]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [2160, 448],
+      "id": "1002e8c8-4024-4a55-840d-11069b025837",
+      "name": "Aplica Etiquetas1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [2368, 448],
+      "id": "1908213b-bd99-4ff9-9404-b8adf8a74da4",
+      "name": "No Operation, do nothing4"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "lead_organico",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "keyValue": "={{ $json.lead.telefone }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [832, 352],
+      "id": "3529b562-cb0c-4a04-92bd-0e1aa8fc0dff",
+      "name": "Verifica se Lead Existe no BD",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "jDHaN91gsVGi91Z7",
+          "name": "Supabase Maqloc"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "192d6948-f287-4fe8-8f2a-8d79e1e8c426",
+              "leftValue": "={{ $json.telefone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1040, 448],
+      "id": "cb303249-d2be-48ce-a083-99a7ba3d4cd3",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "action": "generate"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [1264, 560],
+      "id": "6bd1c98f-816a-4834-a608-86e41fdedece",
+      "name": "Cria session_id"
+    },
+    {
+      "parameters": {
+        "tableId": "lead_organico",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "nome",
+              "fieldValue": "={{ $('Normaliza').item.json.lead.nome }}"
+            },
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $('Normaliza').item.json.lead.telefone }}"
+            },
+            {
+              "fieldId": "data",
+              "fieldValue": "={{ $('Normaliza').item.json.event.data.toDateTime('s') }}"
+            },
+            {
+              "fieldId": "souce",
+              "fieldValue": "={{ $('Normaliza').item.json.source }}"
+            },
+            {
+              "fieldId": "chatwootMessageId",
+              "fieldValue": "={{ $('Normaliza').item.json.chatwootMessageId }}"
+            },
+            {
+              "fieldId": "chatwootInboxId",
+              "fieldValue": "={{ $('Normaliza').item.json.chatwootInboxId }}"
+            },
+            {
+              "fieldId": "chatwootConversationId",
+              "fieldValue": "={{ $('Normaliza').item.json.chatwootConversationId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1488, 560],
+      "id": "fc01c60b-2377-46e9-a017-c73bd3d9553d",
+      "name": "Cria Lead no BD",
+      "credentials": {
+        "supabaseApi": {
+          "id": "jDHaN91gsVGi91Z7",
+          "name": "Supabase Maqloc"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dash-maqloc.zyra.dev.br/api/ingest/n8n/lead",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.INGEST_API_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"nome\": \"{{ $('Normaliza').item.json.lead.nome }}\",\n  \"telefone\": \"{{ $('Normaliza').item.json.lead.telefone }}\",\n  \"origem\": \"organico\",\n  \"origem_detalhe\": \"WhatsApp\",\n  \"external_id\": \"{{ $('Normaliza').item.json.chatwootConversationId }}\",\n  \"chatwoot_conversation_id\": {{ $('Normaliza').item.json.chatwootConversationId }},\n  \"created_at\": \"{{ $('Normaliza').item.json.event.data.toDateTime('s').toISO() }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1712, 560],
+      "id": "bb222222-2222-2222-2222-222222222222",
+      "name": "EnviaDashboard_Organico",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0efb92c5-a6c7-4fc2-8aaa-e4b14cca369d",
+              "name": "telefone",
+              "value": "={{ $('Normaliza').first().json.lead.telefone }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1936, 448],
+      "id": "7d1cd11c-0d38-4bfb-9a00-6d7679d6324b",
+      "name": "Dados"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "fromMe2", "type": "main", "index": 0 }]]
+    },
+    "fromMe2": {
+      "main": [[{ "node": "Normaliza", "type": "main", "index": 0 }]]
+    },
+    "Normaliza": {
+      "main": [[{ "node": "Anuncio?", "type": "main", "index": 0 }]]
+    },
+    "Anuncio?": {
+      "main": [
+        [{ "node": "Busca Lead no BD", "type": "main", "index": 0 }],
+        [{ "node": "Verifica se Lead Existe no BD", "type": "main", "index": 0 }]
+      ]
+    },
+    "Busca Lead no BD": {
+      "main": [[{ "node": "LeadNovo?", "type": "main", "index": 0 }]]
+    },
+    "LeadNovo?": {
+      "main": [
+        [{ "node": "BuscaRastreio", "type": "main", "index": 0 }],
+        [{ "node": "No Operation, do nothing", "type": "main", "index": 0 }]
+      ]
+    },
+    "BuscaRastreio": {
+      "main": [
+        [
+          { "node": "Create Lead", "type": "main", "index": 0 },
+          { "node": "If", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Create Lead": {
+      "main": [[{ "node": "EnviaDashboard_Meta", "type": "main", "index": 0 }]]
+    },
+    "EnviaDashboard_Meta": {
+      "main": [[{ "node": "Date & Time", "type": "main", "index": 0 }]]
+    },
+    "Date & Time": {
+      "main": [[{ "node": "CryptoPhone", "type": "main", "index": 0 }]]
+    },
+    "CryptoPhone": {
+      "main": [[{ "node": "BuscaPixel", "type": "main", "index": 0 }]]
+    },
+    "BuscaPixel": {
+      "main": [[{ "node": "Extrair ID pixel e page", "type": "main", "index": 0 }]]
+    },
+    "Extrair ID pixel e page": {
+      "main": [[{ "node": "EnviaLead", "type": "main", "index": 0 }]]
+    },
+    "If": {
+      "main": [
+        [{ "node": "Cria/Atualiza contato", "type": "main", "index": 0 }],
+        [{ "node": "Cria/Atualiza contato1", "type": "main", "index": 0 }]
+      ]
+    },
+    "Cria/Atualiza contato": {
+      "main": [[{ "node": "Cria/Obter conversa", "type": "main", "index": 0 }]]
+    },
+    "Cria/Obter conversa": {
+      "main": [[{ "node": "Aplica Etiquetas", "type": "main", "index": 0 }]]
+    },
+    "Aplica Etiquetas": {
+      "main": [[{ "node": "No Operation, do nothing1", "type": "main", "index": 0 }]]
+    },
+    "Cria/Atualiza contato1": {
+      "main": [[{ "node": "Cria/Obter conversa1", "type": "main", "index": 0 }]]
+    },
+    "Cria/Obter conversa1": {
+      "main": [[{ "node": "Aplica Etiquetas1", "type": "main", "index": 0 }]]
+    },
+    "Aplica Etiquetas1": {
+      "main": [[{ "node": "No Operation, do nothing4", "type": "main", "index": 0 }]]
+    },
+    "Verifica se Lead Existe no BD": {
+      "main": [[{ "node": "If1", "type": "main", "index": 0 }]]
+    },
+    "If1": {
+      "main": [
+        [{ "node": "Dados", "type": "main", "index": 0 }],
+        [{ "node": "Cria session_id", "type": "main", "index": 0 }]
+      ]
+    },
+    "Cria session_id": {
+      "main": [[{ "node": "Cria Lead no BD", "type": "main", "index": 0 }]]
+    },
+    "Cria Lead no BD": {
+      "main": [[{ "node": "EnviaDashboard_Organico", "type": "main", "index": 0 }]]
+    },
+    "EnviaDashboard_Organico": {
+      "main": [[{ "node": "Dados", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c22c2d59-fdc2-4e70-9905-0ef37fecf764",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b21a817e968fed28f108e9c43765403d743f16932efaa7e94fc421e9d9221fc1"
+  },
+  "id": "3lO7Tx4flW3AJBRn",
+  "tags": [
+    {
+      "updatedAt": "2026-05-16T14:23:20.396Z",
+      "createdAt": "2026-05-16T14:23:20.396Z",
+      "id": "1mBDwKJSNbkNxDdn",
+      "name": "Produção"
+    }
+  ]
+}

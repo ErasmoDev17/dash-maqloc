@@ -1,5 +1,7 @@
-import { fetchMetaAdMetrics, getMetaDateRange } from './metaAds.js';
+﻿import { fetchMetaAdMetrics, getMetaDateRange } from './metaAds.js';
 import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
+import { syncSupabaseLeads } from './supabaseLeads.js';
+import { backupD1 } from './backup.js';
 
 const AUTHENTICATED_EMAILS = [
   'erasmoads17@gmail.com',
@@ -7,8 +9,14 @@ const AUTHENTICATED_EMAILS = [
   'f.felipe1411@gmail.com'
 ];
 
+const D1_BACKUP_CRON = '0 5 * * *';
+
 export default {
   async scheduled(controller, env, ctx) {
+    if (controller.cron === D1_BACKUP_CRON) {
+      ctx.waitUntil(runD1Backup(env));
+      return;
+    }
     ctx.waitUntil(syncMetaMetrics(env, { scheduledTime: controller.scheduledTime }));
   },
 
@@ -26,6 +34,7 @@ export default {
       }
 
       if (request.method === 'GET' && url.pathname === '/api/dashboard') {
+        await assertRateLimit(request, env.RATE_LIMITER_DASHBOARD);
         await assertHumanAccess(request, env);
         const filters = {
           period: url.searchParams.get('period') || '7d',
@@ -65,6 +74,7 @@ export default {
       }
 
       if (request.method === 'POST' && (url.pathname === '/api/meta/sync' || url.pathname === '/api/sync/trigger')) {
+        await assertRateLimit(request, env.RATE_LIMITER_SYNC);
         await assertMetaSyncAccess(request, env);
         const result = await syncMetaMetrics(env, {
           startDate: url.searchParams.get('startDate'),
@@ -74,14 +84,24 @@ export default {
         return json(result, 200, corsOrigin);
       }
 
+      if (request.method === 'POST' && url.pathname === '/api/supabase/leads/sync') {
+        await assertRateLimit(request, env.RATE_LIMITER_SYNC);
+        await assertSupabaseSyncAccess(request, env);
+        const result = await syncSupabaseLeads(env, {
+          startDate: url.searchParams.get('startDate'),
+          endDate: url.searchParams.get('endDate')
+        });
+
+        return json(result, 200, corsOrigin);
+      }
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/lead') {
-        await assertAutomationAccess(request, env);
+        await assertRateLimit(request, env.RATE_LIMITER_INGEST);
         assertIngestAuthorization(request, env);
         return json(await upsertLead(env.DB, await request.json()), 201, corsOrigin);
       }
 
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/metric') {
-        await assertAutomationAccess(request, env);
+        await assertRateLimit(request, env.RATE_LIMITER_INGEST);
         assertIngestAuthorization(request, env);
         return json(await upsertMetric(env.DB, await request.json()), 201, corsOrigin);
       }
@@ -144,6 +164,35 @@ async function syncMetaMetrics(env, options = {}) {
   }
 }
 
+async function runD1Backup(env) {
+  const startedAt = Date.now();
+
+  try {
+    const result = await backupD1(env);
+
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'd1_backup',
+      mode: 'scheduled',
+      status: 'success',
+      synced: 1,
+      duration_ms: Date.now() - startedAt,
+      raw_payload: result
+    });
+
+    return result;
+  } catch (error) {
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'd1_backup',
+      mode: 'scheduled',
+      status: 'error',
+      synced: 0,
+      duration_ms: Date.now() - startedAt,
+      message: error.message || 'Erro ao fazer backup do D1.'
+    });
+    throw error;
+  }
+}
+
 async function safeInsertMetaSyncLog(db, payload) {
   try {
     await insertMetaSyncLog(db, payload);
@@ -169,7 +218,7 @@ async function getChatwootConversations(env, filters = {}) {
   ]);
 
   if (openRaw === null) {
-    const error = new Error('Chatwoot não respondeu à requisição de conversas.');
+    const error = new Error('Chatwoot nÃ£o respondeu Ã  requisiÃ§Ã£o de conversas.');
     error.status = 502;
     throw error;
   }
@@ -308,6 +357,24 @@ async function assertAutomationAccess(request, env) {
   throw httpError(403, 'Token do Cloudflare Access invalido para automacao.');
 }
 
+async function assertSupabaseSyncAccess(request, env) {
+  const payload = await assertCloudflareAccess(request, env);
+
+  if (payload?.email && isAccessRequired(env)) {
+    const email = String(payload.email || '').toLowerCase();
+    if (!getAllowedEmails(env).includes(email)) {
+      throw httpError(403, 'E-mail nao autorizado para sincronizar leads do Supabase.');
+    }
+    return;
+  }
+
+  if (payload && isAccessRequired(env)) {
+    assertSupabaseSyncAuthorization(request, env);
+    return;
+  }
+
+  assertSupabaseSyncAuthorization(request, env);
+}
 async function assertMetaSyncAccess(request, env) {
   const payload = await assertCloudflareAccess(request, env);
 
@@ -392,7 +459,7 @@ function getAllowedEmails(env) {
 }
 
 function isAccessRequired(env) {
-  return String(env.REQUIRE_CF_ACCESS || '').toLowerCase() === 'true';
+  return String(env.REQUIRE_CF_ACCESS ?? 'true').trim().toLowerCase() !== 'false';
 }
 
 function base64UrlDecodeToString(value) {
@@ -416,6 +483,24 @@ function assertMetaSyncAuthorization(request, env) {
 
   if (request.headers.get('Authorization') !== `Bearer ${token}`) {
     throw httpError(401, 'Nao autorizado para sincronizar Meta Ads.');
+  }
+}
+
+function assertSupabaseSyncAuthorization(request, env) {
+  const token = env.SUPABASE_SYNC_TOKEN || env.INGEST_API_TOKEN || env.META_SYNC_TOKEN;
+  if (!token) {
+    throw httpError(500, 'SUPABASE_SYNC_TOKEN ou INGEST_API_TOKEN precisa estar configurado no Worker.');
+  }
+
+  if (request.headers.get('Authorization') !== `Bearer ${token}`) {
+    throw httpError(401, 'Nao autorizado para sincronizar leads do Supabase.');
+  }
+}
+async function assertRateLimit(request, limiter) {
+  const key = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const { success } = await limiter.limit({ key });
+  if (!success) {
+    throw httpError(429, 'Muitas requisicoes. Tente novamente em instantes.');
   }
 }
 
@@ -462,3 +547,5 @@ function httpError(status, message) {
   error.status = status;
   return error;
 }
+
+
