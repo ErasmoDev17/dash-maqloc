@@ -1,4 +1,4 @@
-import { upsertLead, upsertMetric } from './repository.js';
+import { prepareLeadUpsert, prepareMetricUpsert, runBatched } from './repository.js';
 
 const SUPABASE_LEAD_TABLES = [
   { name: 'lead_meta_ads', source: 'meta', dateColumn: 'created_at', map: mapMetaLead },
@@ -28,6 +28,7 @@ export async function syncSupabaseLeads(env, options = {}) {
     const tableResult = { table: table.name, fetched: rows.length, saved: 0, skipped: 0, errors: [] };
     totalFetched += rows.length;
 
+    const prepared = [];
     for (const row of rows) {
       const payload = table.map(row);
       if (!payload.telefone) {
@@ -37,11 +38,19 @@ export async function syncSupabaseLeads(env, options = {}) {
       }
 
       try {
-        await upsertLead(env.DB, payload);
-        tableResult.saved += 1;
-        totalSaved += 1;
+        const { statement } = prepareLeadUpsert(env.DB, payload);
+        prepared.push({ statement, sourceId: row.id });
       } catch (error) {
         tableResult.errors.push({ id: row.id, message: error.message });
+      }
+    }
+
+    for (const result of await runBatched(env.DB, prepared)) {
+      if (result.ok) {
+        tableResult.saved += 1;
+        totalSaved += 1;
+      } else {
+        tableResult.errors.push({ id: result.sourceId, message: result.error });
       }
     }
 
@@ -122,13 +131,22 @@ async function syncSupabaseMetrics(env, { startDate, endDate }) {
     const tableResult = { table: table.name, fetched: rows.length, saved: 0, errors: [] };
     totalFetched += rows.length;
 
+    const prepared = [];
     for (const row of rows) {
       try {
-        await upsertMetric(env.DB, table.map(row));
-        tableResult.saved += 1;
-        totalSaved += 1;
+        const { statement } = prepareMetricUpsert(env.DB, table.map(row));
+        prepared.push({ statement, sourceId: row.id });
       } catch (error) {
         tableResult.errors.push({ id: row.id, message: error.message });
+      }
+    }
+
+    for (const result of await runBatched(env.DB, prepared)) {
+      if (result.ok) {
+        tableResult.saved += 1;
+        totalSaved += 1;
+      } else {
+        tableResult.errors.push({ id: result.sourceId, message: result.error });
       }
     }
 

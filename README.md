@@ -1,11 +1,11 @@
-# Maqloc | Dashboard de Campanhas e Leads
+﻿# Maqloc | Dashboard de Campanhas e Leads
 
-Dashboard React para campanhas e leads do WhatsApp, publicado como uma aplicação segura na Cloudflare:
+Dashboard React para campanhas e leads do WhatsApp, publicado como uma aplicaÃ§Ã£o segura na Cloudflare:
 
 - Frontend e API: Cloudflare Workers Static Assets.
 - Banco: Cloudflare D1.
-- Segurança: Cloudflare Access + validação JWT no Worker.
-- Integrações: n8n e Chatwoot.
+- SeguranÃ§a: Cloudflare Access + validaÃ§Ã£o JWT no Worker.
+- IntegraÃ§Ãµes: n8n e Chatwoot.
 
 ## Estrutura
 
@@ -14,21 +14,21 @@ src/                       Frontend React + Tailwind
 worker/src/                API Cloudflare Worker
 worker/migrations/         Schema versionado do D1
 server/                    API Node anterior para desenvolvimento legado
-n8n/                       Workflow e integrações
-wrangler.jsonc             Configuração do Worker e binding D1
+n8n/                       Workflow e integraÃ§Ãµes
+wrangler.jsonc             ConfiguraÃ§Ã£o do Worker e binding D1
 ```
 
 ## Dashboard
 
-- KPIs de investimento, leads, CPL, receita, ROAS e conversão.
-- Evolução, funil, top anúncios Meta/Google e contatos recentes.
-- Leads orgânicos vindos do WhatsApp.
+- KPIs de investimento, leads, CPL, receita, ROAS e conversÃ£o.
+- EvoluÃ§Ã£o, funil, top anÃºncios Meta/Google e contatos recentes.
+- Leads orgÃ¢nicos vindos do WhatsApp.
 - CRM com contatos do Chatwoot.
-- Atualização automática a cada 7 segundos.
+- AtualizaÃ§Ã£o automÃ¡tica a cada 7 segundos.
 
 ## Preparar Cloudflare
 
-### 1. Instalar dependências e autenticar
+### 1. Instalar dependÃªncias e autenticar
 
 ```powershell
 npm.cmd install
@@ -37,7 +37,7 @@ npx.cmd wrangler login
 
 ### 2. Banco D1 configurado
 
-O banco `dash-maqloc-db` já está conectado ao Worker pelo binding `DB` em `wrangler.jsonc`.
+O banco `dash-maqloc-db` jÃ¡ estÃ¡ conectado ao Worker pelo binding `DB` em `wrangler.jsonc`.
 
 ### 3. Criar as tabelas
 
@@ -57,16 +57,18 @@ As migrations ficam em `worker/migrations/0001_init.sql`.
 
 ### 4. Configurar secrets do Worker
 
-As variáveis públicas do Worker ficam versionadas em `wrangler.jsonc`. Nunca coloque tokens reais no arquivo ou no GitHub. Configure tokens como secrets:
+As variÃ¡veis pÃºblicas do Worker ficam versionadas em `wrangler.jsonc`. Nunca coloque tokens reais no arquivo ou no GitHub. Configure tokens como secrets:
 
 ```powershell
 npx.cmd wrangler secret put CHATWOOT_API_ACCESS_TOKEN
 npx.cmd wrangler secret put INGEST_API_TOKEN
 npx.cmd wrangler secret put META_ACCESS_TOKEN
 npx.cmd wrangler secret put META_SYNC_TOKEN
+npx.cmd wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx.cmd wrangler secret put SUPABASE_SYNC_TOKEN
 ```
 
-`INGEST_API_TOKEN` é o token que o n8n enviará no header `Authorization`.
+`INGEST_API_TOKEN` Ã© o token que o n8n enviarÃ¡ no header `Authorization`.
 
 Para a sincronizacao direta com a Meta API, a Etapa 1 prepara estas variaveis:
 
@@ -81,9 +83,9 @@ META_SYNC_TOKEN=secret no Cloudflare
 
 Etapa 2: o modulo `worker/src/metaAds.js` prepara a busca server-side na Meta Marketing API, pagina `paging.next` e normaliza os insights para o formato de `campaign_metrics`.
 
-### 5. Publicar a aplicação Worker
+### 5. Publicar a aplicaÃ§Ã£o Worker
 
-O Worker publica o frontend compilado em `dist` e atende a API em `/api/*` no mesmo domínio. Publique:
+O Worker publica o frontend compilado em `dist` e atende a API em `/api/*` no mesmo domÃ­nio. Publique:
 
 ```powershell
 npm.cmd run deploy:worker
@@ -97,7 +99,7 @@ https://dash-maqloc.zyra.dev.br
 
 ## Login Com Cloudflare Access
 
-Proteja a URL oficial do Worker com login por código enviado ao e-mail:
+Proteja a URL oficial do Worker com login por cÃ³digo enviado ao e-mail:
 
 1. Entre em **Zero Trust** > **Settings** > **Authentication** > **Login methods**.
 2. Adicione o provedor **One-time PIN**.
@@ -111,27 +113,28 @@ Path: deixe vazio
 Session duration: 24 hours
 ```
 
-5. Crie a política **Usuários Maqloc autorizados**, ação **Allow**, incluindo somente:
+5. Crie a polÃ­tica **UsuÃ¡rios Maqloc autorizados**, aÃ§Ã£o **Allow**, incluindo somente:
 
 ```text
 erasmoads17@gmail.com
 joelma.bezerra@maqloc.com.br
 f.felipe1411@gmail.com
+gustavobarbosa@leadlandagency.com
 ```
 
-6. Selecione **One-time PIN** como método de login e salve.
+6. Selecione **One-time PIN** como mÃ©todo de login e salve.
 
-A URL Pages antiga e a URL `workers.dev` não devem ser divulgadas nem usadas com dados reais; o dashboard protegido passa a ser o domínio personalizado.
+A URL Pages antiga e a URL `workers.dev` nÃ£o devem ser divulgadas nem usadas com dados reais; o dashboard protegido passa a ser o domÃ­nio personalizado.
 
-## Validação JWT do Access no Worker
+## ValidaÃ§Ã£o JWT do Access no Worker
 
-Além da proteção visual do Cloudflare Access, o Worker valida o JWT enviado no header:
+AlÃ©m da proteÃ§Ã£o visual do Cloudflare Access, o Worker valida o JWT enviado no header:
 
 ```text
 Cf-Access-Jwt-Assertion
 ```
 
-As variáveis públicas usadas nessa validação estão em `wrangler.jsonc`:
+As variÃ¡veis pÃºblicas usadas nessa validaÃ§Ã£o estÃ£o em `wrangler.jsonc`:
 
 ```text
 REQUIRE_CF_ACCESS=true
@@ -140,7 +143,7 @@ ACCESS_JWKS_URL=...
 ACCESS_ALLOWED_EMAILS=...
 ```
 
-Se o `aud` ou a URL JWKs mudar no painel do Access, atualize esses valores no `wrangler.jsonc` e faça novo deploy.
+Se o `aud` ou a URL JWKs mudar no painel do Access, atualize esses valores no `wrangler.jsonc` e faÃ§a novo deploy.
 
 ## n8n Com Service Token
 
@@ -150,7 +153,7 @@ Para o n8n acessar endpoints protegidos pelo Access, crie um Service Token:
 Zero Trust > Access > Service Auth > Service Tokens
 ```
 
-Depois, na aplicação `Dashboard Maqloc`, adicione uma política **Allow** para esse Service Token.
+Depois, na aplicaÃ§Ã£o `Dashboard Maqloc`, adicione uma polÃ­tica **Allow** para esse Service Token.
 
 No HTTP Request do n8n, envie:
 
@@ -165,7 +168,7 @@ O Service Token libera a passagem pelo Cloudflare Access. O `INGEST_API_TOKEN` a
 
 ## Desenvolvimento Local com D1
 
-Copie os arquivos locais de configuração:
+Copie os arquivos locais de configuraÃ§Ã£o:
 
 ```powershell
 Copy-Item .dev.vars.example .dev.vars
@@ -198,6 +201,7 @@ URLs locais:
 - `GET /api/meta/sync/logs`
 - `POST /api/meta/sync?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
 - `POST /api/sync/trigger?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+- `POST /api/supabase/leads/sync?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
 - `POST /api/ingest/n8n/lead`
 - `POST /api/ingest/n8n/metric`
 
@@ -260,19 +264,44 @@ POST https://dash-maqloc.zyra.dev.br/api/ingest/n8n/lead
 POST https://dash-maqloc.zyra.dev.br/api/ingest/n8n/metric
 ```
 
-Payloads de exemplo estão em `docs/n8n-payloads.md`.
+Payloads de exemplo estÃ£o em `docs/n8n-payloads.md`.
 
-Para importar os dados históricos já existentes no Supabase para o D1, siga `docs/migracao-supabase-d1.md`.
+Para importar os dados histÃ³ricos jÃ¡ existentes no Supabase para o D1, siga `docs/migracao-supabase-d1.md`.
 
-## Segurança
+## SeguranÃ§a
 
 O dashboard exibe nomes e telefones. Antes de popular dados reais no D1:
 
-- Mantenha o domínio `dash-maqloc.zyra.dev.br` protegido pelo Cloudflare Access.
-- Não divulgue a URL Pages antiga nem a URL `workers.dev`.
-- Configure Service Token para automações do n8n.
+- Mantenha o domÃ­nio `dash-maqloc.zyra.dev.br` protegido pelo Cloudflare Access.
+- NÃ£o divulgue a URL Pages antiga nem a URL `workers.dev`.
+- Configure Service Token para automaÃ§Ãµes do n8n.
 - Mantenha `CHATWOOT_API_ACCESS_TOKEN`, `INGEST_API_TOKEN`, `META_ACCESS_TOKEN` e `META_SYNC_TOKEN` somente como secrets.
 
-## Observação
+## ObservaÃ§Ã£o
 
-A integração antiga com Supabase permanece na pasta `server/` apenas para referência/compatibilidade local. Em produção na Cloudflare, o frontend consulta o Worker e os dados ficam no D1.
+A integraÃ§Ã£o antiga com Supabase permanece na pasta `server/` apenas para referÃªncia/compatibilidade local. Em produÃ§Ã£o na Cloudflare, o frontend consulta o Worker e os dados ficam no D1.
+## Sincronização de Leads do Supabase
+
+O Worker pode importar leads das tabelas `lead_meta_ads`, `lead_google_ads` e `lead_organico` do Supabase para a tabela `leads` do D1.
+
+Configure no Cloudflare Worker:
+
+```text
+SUPABASE_URL=https://seu-projeto.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=secret no Cloudflare
+SUPABASE_SYNC_TOKEN=secret no Cloudflare
+```
+
+Rota manual/automação:
+
+```http
+POST /api/supabase/leads/sync?startDate=2026-04-01&endDate=2026-06-30
+Authorization: Bearer SEU_SUPABASE_SYNC_TOKEN
+```
+
+Mapeamento atual:
+
+- `lead_meta_ads` vira origem `meta`.
+- `lead_google_ads` vira origem `google`.
+- `lead_organico` vira origem `organico`.
+- A chave única fica como `supabase:nome_da_tabela:id`, evitando duplicidade em reprocessamentos.

@@ -1,12 +1,13 @@
 ﻿import { fetchMetaAdMetrics, getMetaDateRange } from './metaAds.js';
-import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
+import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, prepareMetricUpsert, runBatched, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
 import { syncSupabaseLeads } from './supabaseLeads.js';
 import { backupD1 } from './backup.js';
 
 const AUTHENTICATED_EMAILS = [
   'erasmoads17@gmail.com',
   'joelma.bezerra@maqloc.com.br',
-  'f.felipe1411@gmail.com'
+  'f.felipe1411@gmail.com',
+  'gustavobarbosa@leadlandagency.com'
 ];
 
 const D1_BACKUP_CRON = '0 5 * * *';
@@ -121,17 +122,15 @@ async function syncMetaMetrics(env, options = {}) {
   try {
     range = getMetaDateRange(options);
     const metrics = await fetchMetaAdMetrics(env, { startDate: range.since, endDate: range.until });
-    const saved = [];
-
-    for (const metric of metrics) {
-      saved.push(await upsertMetric(env.DB, metric));
-    }
+    const prepared = metrics.map((metric) => prepareMetricUpsert(env.DB, metric));
+    const results = await runBatched(env.DB, prepared);
+    const savedCount = results.filter((item) => item.ok).length;
 
     const result = {
       ok: true,
       source: 'meta',
       mode,
-      synced: saved.length,
+      synced: savedCount,
       dateRange: range,
       scheduledTime: options.scheduledTime || null
     };
@@ -142,7 +141,7 @@ async function syncMetaMetrics(env, options = {}) {
       status: 'success',
       start_date: range.since,
       end_date: range.until,
-      synced: saved.length,
+      synced: savedCount,
       duration_ms: Date.now() - startedAt,
       raw_payload: result
     });

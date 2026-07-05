@@ -44,7 +44,7 @@ async function requestExport(env, currentBookmark) {
 
   const result = body.result;
   if (result.status === 'complete') {
-    return result.signed_url;
+    return result.result.signed_url;
   }
   if (result.status === 'error') {
     throw httpError(502, `Export do D1 falhou: ${result.error || JSON.stringify(result.messages)}`);

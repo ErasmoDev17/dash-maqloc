@@ -2,9 +2,11 @@ import { buildEvolution, buildFunnel, buildTopAds, calculateSummary, getDateRang
 
 export async function getDashboard(db, filters) {
   const range = getDateRange(filters);
-  const [metrics, leads] = await Promise.all([
+  const [metrics, leads, acquisitionMonthly, acquisitionChannels] = await Promise.all([
     findMetrics(db, filters.platform, range),
-    findLeads(db, filters.platform, range)
+    findLeads(db, filters.platform, range),
+    findAcquisitionMonthly(db),
+    findAcquisitionChannels(db, range)
   ]);
 
   return {
@@ -14,9 +16,11 @@ export async function getDashboard(db, filters) {
     summary: calculateSummary(metrics, leads),
     evolution: buildEvolution(metrics),
     funnel: buildFunnel(metrics, leads),
+    acquisitionMonthly,
+    acquisitionChannels,
     topAds: {
       meta: buildTopAds(metrics, 'meta'),
-      google: buildTopAds(metrics, 'google')
+      google: buildGoogleLeadTopAds(leads)
     },
     recentLeads: leads.slice(0, 8),
     organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25),
@@ -24,6 +28,45 @@ export async function getDashboard(db, filters) {
   };
 }
 
+function buildGoogleLeadTopAds(leads) {
+  const groups = new Map();
+
+  for (const lead of leads.filter((item) => item.origem === 'google')) {
+    const raw = parseJson(lead.raw_payload);
+    const campaign = cleanUtm(raw.utm_campaing || raw.utm_campaign || lead.campanha_id) || 'Campanha sem nome';
+    const objective = cleanUtm(raw.utm_source || lead.origem_detalhe) || '-';
+    const group = cleanUtm(raw.utm_medium || lead.adset_id) || '-';
+    const ad = cleanUtm(raw.utm_content || lead.ad_id) || '-';
+    const keyword = cleanUtm(raw.utm_term || raw.keyword) || '-';
+    const key = [campaign, objective, group, ad, keyword].join('|');
+    const current = groups.get(key) || {
+      platform: 'google',
+      campaign,
+      objective,
+      group,
+      ad,
+      keyword,
+      ctr: 0,
+      cpc: 0,
+      cpl: 0,
+      conversations: 0,
+      roas: 0
+    };
+
+    current.conversations += 1;
+    groups.set(key, current);
+  }
+
+  return [...groups.values()]
+    .sort((first, second) => second.conversations - first.conversations || first.campaign.localeCompare(second.campaign))
+    .slice(0, 10);
+}
+
+function cleanUtm(value) {
+  const text = String(value || '').trim();
+  if (!text || text.toLowerCase() === 'empty') return '';
+  return text;
+}
 export async function getRecentLeads(db) {
   const { results } = await db
     .prepare('SELECT * FROM leads ORDER BY created_at DESC LIMIT 25')
@@ -94,7 +137,9 @@ export async function updateLeadStatus(db, id, status) {
   return db.prepare('SELECT * FROM leads WHERE id = ?').bind(id).first();
 }
 
-export async function upsertLead(db, payload) {
+const BATCH_CHUNK_SIZE = 50;
+
+export function prepareLeadUpsert(db, payload) {
   const lead = normalizeLead(payload);
   if (!lead.telefone) {
     throw httpError(400, 'Telefone e obrigatorio.');
@@ -107,7 +152,7 @@ export async function upsertLead(db, payload) {
   const createdAt = normalizeTimestamp(payload.created_at || payload.data || payload.date_time) || now;
   const id = lead.external_id ? `${lead.origem}:${lead.external_id}` : crypto.randomUUID();
 
-  await db.prepare(`
+  const statement = db.prepare(`
     INSERT INTO leads (
       id, nome, telefone, email, origem, origem_detalhe, status,
       campanha_id, adset_id, ad_id, chatwoot_conversation_id, chatwoot_url,
@@ -131,12 +176,38 @@ export async function upsertLead(db, payload) {
     id, lead.nome, lead.telefone, lead.email, lead.origem, lead.origem_detalhe, lead.status,
     lead.campanha_id, lead.adset_id, lead.ad_id, lead.chatwoot_conversation_id, lead.chatwoot_url,
     lead.responded ? 1 : 0, lead.external_id, JSON.stringify(payload), createdAt, now
-  ).run();
+  );
 
-  return db.prepare('SELECT * FROM leads WHERE id = ?').bind(id).first();
+  const row = {
+    id,
+    nome: lead.nome,
+    telefone: lead.telefone,
+    email: lead.email,
+    origem: lead.origem,
+    origem_detalhe: lead.origem_detalhe,
+    status: lead.status,
+    campanha_id: lead.campanha_id,
+    adset_id: lead.adset_id,
+    ad_id: lead.ad_id,
+    chatwoot_conversation_id: lead.chatwoot_conversation_id,
+    chatwoot_url: lead.chatwoot_url,
+    responded: lead.responded ? 1 : 0,
+    external_id: lead.external_id,
+    raw_payload: JSON.stringify(payload),
+    created_at: createdAt,
+    updated_at: now
+  };
+
+  return { statement, row };
 }
 
-export async function upsertMetric(db, payload) {
+export async function upsertLead(db, payload) {
+  const { statement, row } = prepareLeadUpsert(db, payload);
+  await statement.run();
+  return row;
+}
+
+export function prepareMetricUpsert(db, payload) {
   const metric = normalizeMetric(payload);
   if (!['meta', 'google'].includes(metric.platform) || !metric.campaign_id || !metric.date) {
     throw httpError(400, 'platform, campaign_id e date sao obrigatorios.');
@@ -145,37 +216,149 @@ export async function upsertMetric(db, payload) {
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
 
-  await db.prepare(`
+  const statement = db.prepare(`
     INSERT INTO campaign_metrics (
       id, platform, campaign_id, campaign_name, adset_id, adset_name,
-      ad_group_name, ad_id, ad_name, keyword, impressions, clicks, spend,
-      cpc, ctr, conversions, revenue, roas, date, raw_payload, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ad_group_name, ad_id, ad_name, keyword, impressions, reach, frequency, clicks, spend,
+      cpc, cpm, ctr, conversions, cost_per_result, result_type, revenue, roas, date, raw_payload, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(platform, campaign_id, adset_id, ad_id, keyword, date) DO UPDATE SET
       campaign_name = excluded.campaign_name,
       adset_name = excluded.adset_name,
       ad_group_name = excluded.ad_group_name,
       ad_name = excluded.ad_name,
       impressions = excluded.impressions,
+      reach = excluded.reach,
+      frequency = excluded.frequency,
       clicks = excluded.clicks,
       spend = excluded.spend,
       cpc = excluded.cpc,
+      cpm = excluded.cpm,
       ctr = excluded.ctr,
       conversions = excluded.conversions,
+      cost_per_result = excluded.cost_per_result,
+      result_type = excluded.result_type,
       revenue = excluded.revenue,
       roas = excluded.roas,
       raw_payload = excluded.raw_payload,
       updated_at = excluded.updated_at
   `).bind(
     id, metric.platform, metric.campaign_id, metric.campaign_name, metric.adset_id, metric.adset_name,
-    metric.ad_group_name, metric.ad_id, metric.ad_name, metric.keyword, metric.impressions, metric.clicks,
-    metric.spend, metric.cpc, metric.ctr, metric.conversions, metric.revenue, metric.roas, metric.date,
+    metric.ad_group_name, metric.ad_id, metric.ad_name, metric.keyword, metric.impressions, metric.reach, metric.frequency, metric.clicks,
+    metric.spend, metric.cpc, metric.cpm, metric.ctr, metric.conversions, metric.cost_per_result, metric.result_type, metric.revenue, metric.roas, metric.date,
     JSON.stringify(payload), now, now
-  ).run();
+  );
 
-  return metric;
+  return { statement, row: metric };
 }
 
+export async function upsertMetric(db, payload) {
+  const { statement, row } = prepareMetricUpsert(db, payload);
+  await statement.run();
+  return row;
+}
+
+export async function runBatched(db, items, chunkSize = BATCH_CHUNK_SIZE) {
+  const results = [];
+
+  for (let i = 0; i < items.length; i += chunkSize) {
+    const chunk = items.slice(i, i + chunkSize);
+    try {
+      await db.batch(chunk.map((item) => item.statement));
+      for (const item of chunk) results.push({ ...item, ok: true });
+    } catch (error) {
+      for (const item of chunk) results.push({ ...item, ok: false, error: error.message });
+    }
+  }
+
+  return results;
+}
+
+async function findAcquisitionMonthly(db) {
+  const months = buildCurrentYearMonths();
+  const startMonth = months[0].month;
+  const { results } = await db
+    .prepare(`
+      SELECT substr(created_at, 1, 7) AS month, origem, origem_detalhe, raw_payload, COUNT(*) AS total
+      FROM leads
+      WHERE substr(created_at, 1, 7) >= ?
+      GROUP BY month, origem, origem_detalhe, raw_payload
+      ORDER BY month ASC
+    `)
+    .bind(startMonth)
+    .all();
+
+  const byMonth = new Map(months.map((item) => [item.month, { ...item, meta: 0, google: 0, site: 0, instagram: 0, whatsapp: 0 }]));
+
+  for (const row of results) {
+    const current = byMonth.get(row.month);
+    if (!current) continue;
+    const channel = getAcquisitionChannel(row);
+    current[channel] += Number(row.total || 0);
+  }
+
+  return [...byMonth.values()];
+}
+
+async function findAcquisitionChannels(db, range) {
+  const { results } = await db
+    .prepare(`
+      SELECT origem, origem_detalhe, raw_payload, COUNT(*) AS total
+      FROM leads
+      WHERE substr(created_at, 1, 10) >= ? AND substr(created_at, 1, 10) <= ?
+      GROUP BY origem, origem_detalhe, raw_payload
+    `)
+    .bind(range.start, range.end)
+    .all();
+
+  const totals = { meta: 0, google: 0, site: 0, instagram: 0, whatsapp: 0 };
+  for (const row of results) {
+    totals[getAcquisitionChannel(row)] += Number(row.total || 0);
+  }
+
+  return [
+    { key: 'meta', label: 'Meta Ads', value: totals.meta, color: '#5B35B5' },
+    { key: 'google', label: 'Google Ads', value: totals.google, color: '#4285F4' },
+    { key: 'site', label: 'Site', value: totals.site, color: '#00BFA5' },
+    { key: 'instagram', label: 'Instagram', value: totals.instagram, color: '#E040A0' },
+    { key: 'whatsapp', label: 'WhatsApp', value: totals.whatsapp, color: '#25D366' }
+  ];
+}
+
+function getAcquisitionChannel(row) {
+  const raw = parseJson(row.raw_payload);
+  const text = [
+    row.origem,
+    row.origem_detalhe,
+    raw.source,
+    raw.utm_source,
+    raw.inboxName,
+    raw.channel,
+    raw.channel_type,
+    raw.labels?.join?.(' ')
+  ].filter(Boolean).join(' ').toLowerCase();
+
+  if (text.includes('google')) return 'google';
+  if (text.includes('meta') || text.includes('facebook') || text.includes('ads-meta') || text.includes('lead-facebook')) return 'meta';
+  if (text.includes('instagram') || text.includes('insta')) return 'instagram';
+  if (text.includes('site') || text.includes('website') || text.includes('web')) return 'site';
+  return 'whatsapp';
+}
+
+function buildCurrentYearMonths() {
+  const formatter = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
+  const now = new Date();
+  const months = [];
+
+  for (let monthIndex = 0; monthIndex < 12; monthIndex += 1) {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), monthIndex, 1));
+    const month = date.toISOString().slice(0, 7);
+    const label = formatter.format(date).replace('.', '');
+    months.push({ month, monthLabel: label.charAt(0).toUpperCase() + label.slice(1) });
+  }
+
+  return months;
+}
 async function findMetrics(db, platform, range) {
   const filter = platform !== 'all' && platform !== 'organico';
   const sql = filter
@@ -212,8 +395,9 @@ function mapLeadRow(row) {
 }
 
 function normalizeLead(payload) {
-  const phone = String(payload.telefone || payload.phone || payload.whatsapp || payload.phone_number || payload.contactPhone || payload.wa_id || '').replace(/\D/g, '');
-  const telefone = phone.length === 11 && !phone.startsWith('55') ? `55${phone}` : phone;
+  const rawPhone = String(payload.telefone || payload.phone || payload.whatsapp || payload.phone_number || payload.contactPhone || payload.wa_id || '').trim();
+  const phone = rawPhone.replace(/\D/g, '');
+  const telefone = phone ? (phone.length === 11 && !phone.startsWith('55') ? `55${phone}` : phone) : rawPhone;
   const origem = normalizePlatform(payload.origem || payload.source || payload.utm_source || 'organico');
 
   return {
@@ -249,6 +433,7 @@ function normalizeExternalId(value) {
 function normalizeMetric(payload) {
   const impressions = Number(payload.impressions || payload.impressoes || 0);
   const clicks = Number(payload.clicks || payload.cliques || payload.clique_no_link || 0);
+  const reach = Number(payload.reach || payload.alcance || 0);
   const spend = Number(payload.spend || payload.valor_usado || 0);
   const conversions = Number(payload.conversions || payload.conversas || payload.lead || 0);
   const revenue = Number(payload.revenue || payload.receita || 0);
@@ -264,11 +449,16 @@ function normalizeMetric(payload) {
     ad_name: payload.ad_name || payload.ad?.name || payload.anuncio_nome || payload.anuncio || payload.criativo_nome || null,
     keyword: payload.keyword || '',
     impressions,
+    reach,
+    frequency: Number(payload.frequency || payload.frequencia || 0),
     clicks,
     spend,
     cpc: Number(payload.cpc || payload.custo_por_cliques || (clicks ? spend / clicks : 0)),
+    cpm: Number(payload.cpm || (impressions ? (spend / impressions) * 1000 : 0)),
     ctr: Number(payload.ctr || (impressions ? (clicks / impressions) * 100 : 0)),
     conversions,
+    cost_per_result: Number(payload.cost_per_result || payload.custo_por_resultado || (conversions ? spend / conversions : 0)),
+    result_type: payload.result_type || payload.tipo_resultado || null,
     revenue,
     roas: toNumber(payload.roas || payload.purchase_roas?.[0]?.value || payload.website_purchase_roas?.[0]?.value || (spend ? revenue / spend : 0)),
     date: String(payload.date || payload.data_referencia || payload.data_inicio || '').slice(0, 10)
@@ -305,3 +495,9 @@ function httpError(status, message) {
   error.status = status;
   return error;
 }
+
+
+
+
+
+
