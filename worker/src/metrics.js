@@ -1,3 +1,14 @@
+export const META_CONVERSATION_ACTION_TYPES = [
+  'onsite_conversion.messaging_conversation_started_7d',
+  'onsite_conversion.messaging_first_reply',
+  'messaging_conversation_started_7d'
+];
+
+export const META_LEAD_ACTION_TYPES = [
+  'lead',
+  'onsite_conversion.lead_grouped'
+];
+
 export function getDateRange({ period, startDate, endDate }) {
   const today = new Date();
   const end = toDateOnly(today);
@@ -24,41 +35,75 @@ export function calculateSummary(metrics, leads) {
   const totals = metrics.reduce(
     (acc, item) => {
       const spend = toNumber(item.spend);
+      const impressions = toNumber(item.impressions);
+      const clicks = toNumber(item.clicks);
+      const reach = toNumber(item.reach);
       const revenue = toNumber(item.revenue);
       const roas = toNumber(item.roas);
+      const conversions = toNumber(item.conversions);
+      const metaConversations = toNumber(item.meta_conversations);
+      const metaLeads = toNumber(item.meta_leads);
 
       acc.spend += spend;
-      acc.impressions += toNumber(item.impressions);
-      acc.clicks += toNumber(item.clicks);
-      acc.conversions += toNumber(item.conversions);
-      acc.revenue += revenue || (roas && spend ? roas * spend : 0);
+      acc.impressions += impressions;
+      acc.reach += reach;
+      acc.clicks += clicks;
+      acc.conversions += conversions;
+      acc.metaConversations += metaConversations;
+      acc.metaLeads += metaLeads;
+      acc.revenue += revenue;
       acc.roasWeight += roas && spend ? roas * spend : 0;
       acc.roasSpend += roas && spend ? spend : 0;
       acc.roasTotal += roas;
       acc.roasCount += roas ? 1 : 0;
       return acc;
     },
-    { spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0, roasWeight: 0, roasSpend: 0, roasTotal: 0, roasCount: 0 }
+    {
+      spend: 0,
+      impressions: 0,
+      reach: 0,
+      clicks: 0,
+      conversions: 0,
+      metaConversations: 0,
+      metaLeads: 0,
+      revenue: 0,
+      roasWeight: 0,
+      roasSpend: 0,
+      roasTotal: 0,
+      roasCount: 0
+    }
   );
 
-  const leadCount = leads.length || totals.conversions;
-  const roas = totals.roasSpend
+  const leadsChatwoot = leads.length;
+  const metaConversations = totals.metaConversations || totals.conversions;
+  const metaLeads = totals.metaLeads || totals.conversions;
+  const roasMeta = totals.roasSpend
     ? totals.roasWeight / totals.roasSpend
-    : totals.spend
-      ? totals.revenue / totals.spend
-      : totals.roasCount
-        ? totals.roasTotal / totals.roasCount
-        : 0;
+    : totals.roasCount
+      ? totals.roasTotal / totals.roasCount
+      : 0;
+  const roasReal = totals.spend ? totals.revenue / totals.spend : 0;
 
   return {
     investment: totals.spend,
+    spend: totals.spend,
     impressions: totals.impressions,
+    reach: totals.reach,
+    frequency: totals.reach ? totals.impressions / totals.reach : 0,
     clicks: totals.clicks,
-    leads: leadCount,
-    cpl: leadCount ? totals.spend / leadCount : 0,
+    ctr: totals.impressions ? (totals.clicks / totals.impressions) * 100 : 0,
+    cpc: totals.clicks ? totals.spend / totals.clicks : 0,
+    cpm: totals.impressions ? (totals.spend / totals.impressions) * 1000 : 0,
+    leads: leadsChatwoot || metaConversations,
+    leadsChatwoot,
+    metaConversations,
+    metaLeads,
+    cpl: (leadsChatwoot || metaConversations) ? totals.spend / (leadsChatwoot || metaConversations) : 0,
     revenue: totals.revenue,
-    roas,
-    conversionRate: totals.clicks ? (leadCount / totals.clicks) * 100 : 0
+    roas: roasMeta,
+    roasMeta,
+    roasReal,
+    conversionRate: totals.clicks ? ((leadsChatwoot || metaConversations) / totals.clicks) * 100 : 0
   };
 }
 
@@ -68,11 +113,9 @@ export function buildEvolution(metrics) {
   for (const metric of metrics) {
     const spend = toNumber(metric.spend);
     const roas = toNumber(metric.roas);
-    const revenue = toNumber(metric.revenue) || (roas && spend ? roas * spend : 0);
-    const current = values.get(metric.date) || { date: metric.date, spend: 0, conversions: 0, revenue: 0, roasWeight: 0, roasSpend: 0 };
+    const current = values.get(metric.date) || { date: metric.date, spend: 0, conversions: 0, roasWeight: 0, roasSpend: 0 };
     current.spend += spend;
     current.conversions += toNumber(metric.conversions);
-    current.revenue += revenue;
     current.roasWeight += roas && spend ? roas * spend : 0;
     current.roasSpend += roas && spend ? spend : 0;
     values.set(metric.date, current);
@@ -83,23 +126,48 @@ export function buildEvolution(metrics) {
     .map((item) => ({
       date: item.date.slice(5),
       cpa: item.conversions ? item.spend / item.conversions : 0,
-      roas: item.roasSpend ? item.roasWeight / item.roasSpend : (item.spend ? item.revenue / item.spend : 0),
+      roas: item.roasSpend ? item.roasWeight / item.roasSpend : 0,
       conversas: item.conversions
     }));
 }
 
-export function buildFunnel(metrics, leads) {
-  const summary = calculateSummary(metrics, leads);
-  const qualified = leads.filter((lead) => ['qualificado', 'agendado', 'convertido'].includes(lead.status)).length;
-  const scheduled = leads.filter((lead) => ['agendado', 'convertido'].includes(lead.status)).length;
+export function buildFunnel(metrics) {
+  const meta = summarizeFunnelPlatform(metrics, 'meta');
+  const google = summarizeFunnelPlatform(metrics, 'google');
 
   return [
-    { stage: 'Impressoes', value: summary.impressions },
-    { stage: 'Cliques', value: summary.clicks },
-    { stage: 'Conversas', value: summary.leads },
-    { stage: 'Qualificados', value: qualified },
-    { stage: 'Agendamentos', value: scheduled }
+    { stage: 'Alcance', meta: meta.reach, google: google.reach },
+    { stage: 'Impressoes', meta: meta.impressions, google: google.impressions },
+    { stage: 'Cliques', meta: meta.clicks, google: google.clicks },
+    { stage: 'Frequancia', meta: meta.frequency, google: google.frequency },
+    { stage: 'Conversas', meta: meta.conversations, google: google.conversations }
   ];
+}
+
+function summarizeFunnelPlatform(metrics, platform) {
+  const totals = metrics
+    .filter((metric) => metric.platform === platform)
+    .reduce(
+      (acc, item) => {
+        const impressions = toNumber(item.impressions);
+        const reach = toNumber(item.reach);
+        const clicks = toNumber(item.clicks);
+        const conversions = toNumber(item.conversions);
+        const conversationsFromActions = toNumber(item.meta_conversations);
+
+        acc.impressions += impressions;
+        acc.reach += reach;
+        acc.clicks += clicks;
+        acc.conversations += conversationsFromActions || conversions;
+        return acc;
+      },
+      { impressions: 0, reach: 0, clicks: 0, conversations: 0 }
+    );
+
+  return {
+    ...totals,
+    frequency: totals.reach ? totals.impressions / totals.reach : 0
+  };
 }
 
 export function buildTopAds(metrics, platform) {
@@ -119,6 +187,13 @@ export function buildTopAds(metrics, platform) {
     }))
     .sort((first, second) => second.conversations - first.conversations || first.cpl - second.cpl)
     .slice(0, 10);
+}
+
+export function getActionValue(actions, actionTypes) {
+  if (!Array.isArray(actions)) return 0;
+  return actions
+    .filter((action) => actionTypes.includes(action.action_type))
+    .reduce((total, action) => total + toNumber(action.value), 0);
 }
 
 function toDateOnly(date) {

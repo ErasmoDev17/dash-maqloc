@@ -11,11 +11,39 @@ const AUTHENTICATED_EMAILS = [
 ];
 
 const D1_BACKUP_CRON = '0 5 * * *';
+const SUPABASE_SYNC_CRON = '30 8,14,21 * * *';
+
+const DASHBOARD_CACHE_TTL_MS = 7000;
+const DASHBOARD_CACHE_MAX_ENTRIES = 50;
+const dashboardCache = new Map();
+
+async function getCachedDashboard(db, filters) {
+  const key = JSON.stringify(filters);
+  const cached = dashboardCache.get(key);
+  const now = Date.now();
+
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+
+  const data = await getDashboard(db, filters);
+
+  if (dashboardCache.size >= DASHBOARD_CACHE_MAX_ENTRIES) {
+    dashboardCache.clear();
+  }
+  dashboardCache.set(key, { data, expiresAt: now + DASHBOARD_CACHE_TTL_MS });
+
+  return data;
+}
 
 export default {
   async scheduled(controller, env, ctx) {
     if (controller.cron === D1_BACKUP_CRON) {
       ctx.waitUntil(runD1Backup(env));
+      return;
+    }
+    if (controller.cron === SUPABASE_SYNC_CRON) {
+      ctx.waitUntil(runSupabaseSync(env));
       return;
     }
     ctx.waitUntil(syncMetaMetrics(env, { scheduledTime: controller.scheduledTime }));
@@ -43,7 +71,7 @@ export default {
           startDate: url.searchParams.get('startDate'),
           endDate: url.searchParams.get('endDate')
         };
-        return json(await getDashboard(env.DB, filters), 200, corsOrigin);
+        return json(await getCachedDashboard(env.DB, filters), 200, corsOrigin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/leads/recent') {
@@ -158,6 +186,46 @@ async function syncMetaMetrics(env, options = {}) {
       duration_ms: Date.now() - startedAt,
       message: error.message || 'Erro ao sincronizar Meta Ads.',
       raw_payload: { scheduledTime: options.scheduledTime || null }
+    });
+    throw error;
+  }
+}
+
+async function runSupabaseSync(env) {
+  const startedAt = Date.now();
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const options = {
+    startDate: yesterday.toISOString().slice(0, 10),
+    endDate: today.toISOString().slice(0, 10)
+  };
+
+  try {
+    const result = await syncSupabaseLeads(env, options);
+
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'supabase',
+      mode: 'scheduled',
+      status: 'success',
+      start_date: options.startDate,
+      end_date: options.endDate,
+      synced: result.synced,
+      duration_ms: Date.now() - startedAt,
+      raw_payload: result
+    });
+
+    return result;
+  } catch (error) {
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'supabase',
+      mode: 'scheduled',
+      status: 'error',
+      start_date: options.startDate,
+      end_date: options.endDate,
+      synced: 0,
+      duration_ms: Date.now() - startedAt,
+      message: error.message || 'Erro ao sincronizar dados do Supabase.'
     });
     throw error;
   }
@@ -423,19 +491,11 @@ async function verifyAccessJwt(token, audience, jwksUrl) {
   if (payload.exp && payload.exp < now) throw httpError(401, 'JWT do Access expirado.');
   if (payload.nbf && payload.nbf > now) throw httpError(401, 'JWT do Access ainda nao valido.');
 
-  const jwksResponse = await fetch(jwksUrl);
-  if (!jwksResponse.ok) throw httpError(502, 'Nao foi possivel validar chaves do Cloudflare Access.');
-  const jwks = await jwksResponse.json();
-  const jwk = jwks.keys?.find((key) => key.kid === header.kid);
+  const jwks = await getJwks(jwksUrl);
+  const jwk = jwks.find((key) => key.kid === header.kid);
   if (!jwk) throw httpError(401, 'Chave do Access nao encontrada.');
 
-  const key = await crypto.subtle.importKey(
-    'jwk',
-    jwk,
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-    false,
-    ['verify']
-  );
+  const key = await getCryptoKey(jwk);
 
   const valid = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
@@ -446,6 +506,43 @@ async function verifyAccessJwt(token, audience, jwksUrl) {
 
   if (!valid) throw httpError(401, 'Assinatura do Access invalida.');
   return payload;
+}
+
+const JWKS_CACHE_TTL_MS = 60 * 60 * 1000;
+const jwksCache = new Map();
+const cryptoKeyCache = new Map();
+
+async function getJwks(jwksUrl) {
+  const cached = jwksCache.get(jwksUrl);
+  const now = Date.now();
+
+  if (cached && cached.expiresAt > now) {
+    return cached.keys;
+  }
+
+  const response = await fetch(jwksUrl);
+  if (!response.ok) throw httpError(502, 'Nao foi possivel validar chaves do Cloudflare Access.');
+  const body = await response.json();
+  const keys = body.keys || [];
+  jwksCache.set(jwksUrl, { keys, expiresAt: now + JWKS_CACHE_TTL_MS });
+
+  return keys;
+}
+
+async function getCryptoKey(jwk) {
+  const cached = cryptoKeyCache.get(jwk.kid);
+  if (cached) return cached;
+
+  const key = await crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
+  cryptoKeyCache.set(jwk.kid, key);
+
+  return key;
 }
 
 function isAudienceValid(value, expected) {

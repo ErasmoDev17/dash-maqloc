@@ -1,4 +1,13 @@
-import { buildEvolution, buildFunnel, buildTopAds, calculateSummary, getDateRange } from './metrics.js';
+import {
+  buildEvolution,
+  buildFunnel,
+  buildTopAds,
+  calculateSummary,
+  getActionValue,
+  getDateRange,
+  META_CONVERSATION_ACTION_TYPES,
+  META_LEAD_ACTION_TYPES
+} from './metrics.js';
 
 export async function getDashboard(db, filters) {
   const range = getDateRange(filters);
@@ -20,7 +29,7 @@ export async function getDashboard(db, filters) {
     acquisitionChannels,
     topAds: {
       meta: buildTopAds(metrics, 'meta'),
-      google: buildGoogleLeadTopAds(leads)
+      google: buildTopAds(metrics, 'google')
     },
     recentLeads: leads.slice(0, 8),
     organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25),
@@ -28,45 +37,6 @@ export async function getDashboard(db, filters) {
   };
 }
 
-function buildGoogleLeadTopAds(leads) {
-  const groups = new Map();
-
-  for (const lead of leads.filter((item) => item.origem === 'google')) {
-    const raw = parseJson(lead.raw_payload);
-    const campaign = cleanUtm(raw.utm_campaing || raw.utm_campaign || lead.campanha_id) || 'Campanha sem nome';
-    const objective = cleanUtm(raw.utm_source || lead.origem_detalhe) || '-';
-    const group = cleanUtm(raw.utm_medium || lead.adset_id) || '-';
-    const ad = cleanUtm(raw.utm_content || lead.ad_id) || '-';
-    const keyword = cleanUtm(raw.utm_term || raw.keyword) || '-';
-    const key = [campaign, objective, group, ad, keyword].join('|');
-    const current = groups.get(key) || {
-      platform: 'google',
-      campaign,
-      objective,
-      group,
-      ad,
-      keyword,
-      ctr: 0,
-      cpc: 0,
-      cpl: 0,
-      conversations: 0,
-      roas: 0
-    };
-
-    current.conversations += 1;
-    groups.set(key, current);
-  }
-
-  return [...groups.values()]
-    .sort((first, second) => second.conversations - first.conversations || first.campaign.localeCompare(second.campaign))
-    .slice(0, 10);
-}
-
-function cleanUtm(value) {
-  const text = String(value || '').trim();
-  if (!text || text.toLowerCase() === 'empty') return '';
-  return text;
-}
 export async function getRecentLeads(db) {
   const { results } = await db
     .prepare('SELECT * FROM leads ORDER BY created_at DESC LIMIT 25')
@@ -151,13 +121,14 @@ export function prepareLeadUpsert(db, payload) {
   const now = new Date().toISOString();
   const createdAt = normalizeTimestamp(payload.created_at || payload.data || payload.date_time) || now;
   const id = lead.external_id ? `${lead.origem}:${lead.external_id}` : crypto.randomUUID();
+  const channel = classifyChannel(lead.origem, lead.origem_detalhe, payload);
 
   const statement = db.prepare(`
     INSERT INTO leads (
       id, nome, telefone, email, origem, origem_detalhe, status,
       campanha_id, adset_id, ad_id, chatwoot_conversation_id, chatwoot_url,
-      responded, external_id, raw_payload, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      responded, external_id, channel, raw_payload, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       nome = excluded.nome,
       telefone = excluded.telefone,
@@ -170,12 +141,13 @@ export function prepareLeadUpsert(db, payload) {
       chatwoot_conversation_id = excluded.chatwoot_conversation_id,
       chatwoot_url = excluded.chatwoot_url,
       responded = excluded.responded,
+      channel = excluded.channel,
       raw_payload = excluded.raw_payload,
       updated_at = excluded.updated_at
   `).bind(
     id, lead.nome, lead.telefone, lead.email, lead.origem, lead.origem_detalhe, lead.status,
     lead.campanha_id, lead.adset_id, lead.ad_id, lead.chatwoot_conversation_id, lead.chatwoot_url,
-    lead.responded ? 1 : 0, lead.external_id, JSON.stringify(payload), createdAt, now
+    lead.responded ? 1 : 0, lead.external_id, channel, JSON.stringify(payload), createdAt, now
   );
 
   const row = {
@@ -193,6 +165,7 @@ export function prepareLeadUpsert(db, payload) {
     chatwoot_url: lead.chatwoot_url,
     responded: lead.responded ? 1 : 0,
     external_id: lead.external_id,
+    channel,
     raw_payload: JSON.stringify(payload),
     created_at: createdAt,
     updated_at: now
@@ -215,13 +188,17 @@ export function prepareMetricUpsert(db, payload) {
 
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
+  const actions = payload.raw_meta?.actions || payload.actions || [];
+  const metaConversations = getActionValue(actions, META_CONVERSATION_ACTION_TYPES);
+  const metaLeads = getActionValue(actions, META_LEAD_ACTION_TYPES);
 
   const statement = db.prepare(`
     INSERT INTO campaign_metrics (
       id, platform, campaign_id, campaign_name, adset_id, adset_name,
       ad_group_name, ad_id, ad_name, keyword, impressions, reach, frequency, clicks, spend,
-      cpc, cpm, ctr, conversions, cost_per_result, result_type, revenue, roas, date, raw_payload, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      cpc, cpm, ctr, conversions, cost_per_result, result_type, revenue, roas, meta_conversations, meta_leads,
+      date, raw_payload, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(platform, campaign_id, adset_id, ad_id, keyword, date) DO UPDATE SET
       campaign_name = excluded.campaign_name,
       adset_name = excluded.adset_name,
@@ -240,16 +217,18 @@ export function prepareMetricUpsert(db, payload) {
       result_type = excluded.result_type,
       revenue = excluded.revenue,
       roas = excluded.roas,
+      meta_conversations = excluded.meta_conversations,
+      meta_leads = excluded.meta_leads,
       raw_payload = excluded.raw_payload,
       updated_at = excluded.updated_at
   `).bind(
     id, metric.platform, metric.campaign_id, metric.campaign_name, metric.adset_id, metric.adset_name,
     metric.ad_group_name, metric.ad_id, metric.ad_name, metric.keyword, metric.impressions, metric.reach, metric.frequency, metric.clicks,
-    metric.spend, metric.cpc, metric.cpm, metric.ctr, metric.conversions, metric.cost_per_result, metric.result_type, metric.revenue, metric.roas, metric.date,
-    JSON.stringify(payload), now, now
+    metric.spend, metric.cpc, metric.cpm, metric.ctr, metric.conversions, metric.cost_per_result, metric.result_type, metric.revenue, metric.roas,
+    metaConversations, metaLeads, metric.date, JSON.stringify(payload), now, now
   );
 
-  return { statement, row: metric };
+  return { statement, row: { ...metric, meta_conversations: metaConversations, meta_leads: metaLeads } };
 }
 
 export async function upsertMetric(db, payload) {
@@ -276,16 +255,16 @@ export async function runBatched(db, items, chunkSize = BATCH_CHUNK_SIZE) {
 
 async function findAcquisitionMonthly(db) {
   const months = buildCurrentYearMonths();
-  const startMonth = months[0].month;
+  const yearStart = `${months[0].month}-01`;
   const { results } = await db
     .prepare(`
-      SELECT substr(created_at, 1, 7) AS month, origem, origem_detalhe, raw_payload, COUNT(*) AS total
+      SELECT substr(created_at, 1, 7) AS month, channel, COUNT(*) AS total
       FROM leads
-      WHERE substr(created_at, 1, 7) >= ?
-      GROUP BY month, origem, origem_detalhe, raw_payload
+      WHERE created_at >= ?
+      GROUP BY month, channel
       ORDER BY month ASC
     `)
-    .bind(startMonth)
+    .bind(yearStart)
     .all();
 
   const byMonth = new Map(months.map((item) => [item.month, { ...item, meta: 0, google: 0, site: 0, instagram: 0, whatsapp: 0 }]));
@@ -293,8 +272,8 @@ async function findAcquisitionMonthly(db) {
   for (const row of results) {
     const current = byMonth.get(row.month);
     if (!current) continue;
-    const channel = getAcquisitionChannel(row);
-    current[channel] += Number(row.total || 0);
+    const channel = row.channel || 'whatsapp';
+    if (channel in current) current[channel] += Number(row.total || 0);
   }
 
   return [...byMonth.values()];
@@ -303,17 +282,18 @@ async function findAcquisitionMonthly(db) {
 async function findAcquisitionChannels(db, range) {
   const { results } = await db
     .prepare(`
-      SELECT origem, origem_detalhe, raw_payload, COUNT(*) AS total
+      SELECT channel, COUNT(*) AS total
       FROM leads
-      WHERE substr(created_at, 1, 10) >= ? AND substr(created_at, 1, 10) <= ?
-      GROUP BY origem, origem_detalhe, raw_payload
+      WHERE created_at >= ? AND created_at < ?
+      GROUP BY channel
     `)
-    .bind(range.start, range.end)
+    .bind(range.start, nextDay(range.end))
     .all();
 
   const totals = { meta: 0, google: 0, site: 0, instagram: 0, whatsapp: 0 };
   for (const row of results) {
-    totals[getAcquisitionChannel(row)] += Number(row.total || 0);
+    const channel = row.channel || 'whatsapp';
+    if (channel in totals) totals[channel] += Number(row.total || 0);
   }
 
   return [
@@ -325,11 +305,10 @@ async function findAcquisitionChannels(db, range) {
   ];
 }
 
-function getAcquisitionChannel(row) {
-  const raw = parseJson(row.raw_payload);
+function classifyChannel(origem, origemDetalhe, raw) {
   const text = [
-    row.origem,
-    row.origem_detalhe,
+    origem,
+    origemDetalhe,
     raw.source,
     raw.utm_source,
     raw.inboxName,
@@ -343,6 +322,12 @@ function getAcquisitionChannel(row) {
   if (text.includes('instagram') || text.includes('insta')) return 'instagram';
   if (text.includes('site') || text.includes('website') || text.includes('web')) return 'site';
   return 'whatsapp';
+}
+
+function nextDay(dateOnly) {
+  const date = new Date(`${dateOnly}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
 }
 
 function buildCurrentYearMonths() {
@@ -371,13 +356,14 @@ async function findMetrics(db, platform, range) {
 }
 
 async function findLeads(db, platform, range) {
+  const endExclusive = nextDay(range.end);
   const sql = platform === 'all'
-    ? 'SELECT * FROM leads WHERE substr(created_at, 1, 10) >= ? AND substr(created_at, 1, 10) <= ? ORDER BY created_at DESC'
-    : 'SELECT * FROM leads WHERE substr(created_at, 1, 10) >= ? AND substr(created_at, 1, 10) <= ? AND origem = ? ORDER BY created_at DESC';
+    ? 'SELECT * FROM leads WHERE created_at >= ? AND created_at < ? ORDER BY created_at DESC'
+    : 'SELECT * FROM leads WHERE created_at >= ? AND created_at < ? AND origem = ? ORDER BY created_at DESC';
   const statement = db.prepare(sql);
   const query = platform === 'all'
-    ? statement.bind(range.start, range.end)
-    : statement.bind(range.start, range.end, platform);
+    ? statement.bind(range.start, endExclusive)
+    : statement.bind(range.start, endExclusive, platform);
   const { results } = await query.all();
   return results.map(mapLeadRow);
 }
@@ -463,13 +449,6 @@ function normalizeMetric(payload) {
     roas: toNumber(payload.roas || payload.purchase_roas?.[0]?.value || payload.website_purchase_roas?.[0]?.value || (spend ? revenue / spend : 0)),
     date: String(payload.date || payload.data_referencia || payload.data_inicio || '').slice(0, 10)
   };
-}
-
-function getActionValue(actions, actionTypes) {
-  if (!Array.isArray(actions)) return 0;
-  return actions
-    .filter((action) => actionTypes.includes(action.action_type))
-    .reduce((total, action) => total + toNumber(action.value), 0);
 }
 
 function toNumber(value) {
