@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, Globe2, Instagram, MessageCirc
 import { KpiCard } from './KpiCard.jsx';
 import { formatNumber } from '../utils/formatters.js';
 import { safeExternalUrl } from '../utils/url.js';
+import { dateOnlyDaysAgo, endOfDayInstant, startOfDayInstant, todayDateOnly } from '../../shared/date.js';
 
 const channels = [
   { key: 'instagram', label: 'Chat Instagram', icon: Instagram },
@@ -11,19 +12,19 @@ const channels = [
 ];
 
 function getPeriodRange(period, customRange) {
-  const now = new Date();
-  const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-  const endOfDay = (d) => { const x = new Date(d); x.setHours(23, 59, 59, 999); return x; };
   if (period === 'custom' && customRange?.startDate && customRange?.endDate) {
-    return { start: startOfDay(new Date(customRange.startDate)), end: endOfDay(new Date(customRange.endDate)) };
+    return { start: startOfDayInstant(customRange.startDate), end: endOfDayInstant(customRange.endDate) };
   }
-  if (period === 'today') return { start: startOfDay(now), end: endOfDay(now) };
+  if (period === 'today') {
+    const today = todayDateOnly();
+    return { start: startOfDayInstant(today), end: endOfDayInstant(today) };
+  }
   if (period === 'yesterday') {
-    const y = new Date(now); y.setDate(y.getDate() - 1);
-    return { start: startOfDay(y), end: endOfDay(y) };
+    const yesterday = dateOnlyDaysAgo(1);
+    return { start: startOfDayInstant(yesterday), end: endOfDayInstant(yesterday) };
   }
-  if (period === '30d') return { start: new Date(now.getTime() - 29 * 86400000), end: endOfDay(now) };
-  return { start: new Date(now.getTime() - 6 * 86400000), end: endOfDay(now) };
+  const days = period === '30d' ? 29 : 6;
+  return { start: startOfDayInstant(dateOnlyDaysAgo(days)), end: endOfDayInstant(todayDateOnly()) };
 }
 
 export function CrmView({ data, selectedInboxId, onSelectInbox, period = 'today', customRange }) {

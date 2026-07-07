@@ -1,3 +1,5 @@
+import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
+
 export const META_CONVERSATION_ACTION_TYPES = [
   'onsite_conversion.messaging_conversation_started_7d',
   'onsite_conversion.messaging_first_reply',
@@ -10,25 +12,21 @@ export const META_LEAD_ACTION_TYPES = [
 ];
 
 export function getDateRange({ period, startDate, endDate }) {
-  const today = new Date();
-  const end = toDateOnly(today);
+  const end = todayDateOnly();
 
   if (period === 'custom' && startDate && endDate) {
     return { start: startDate, end: endDate };
   }
 
   if (period === 'yesterday') {
-    const yesterday = new Date(today);
-    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-    const yDate = toDateOnly(yesterday);
+    const yDate = dateOnlyDaysAgo(1);
     return { start: yDate, end: yDate };
   }
 
   const days = period === 'today' ? 0 : period === '30d' ? 29 : 6;
-  const start = new Date(today);
-  start.setUTCDate(start.getUTCDate() - days);
+  const start = dateOnlyDaysAgo(days);
 
-  return { start: toDateOnly(start), end };
+  return { start, end };
 }
 
 export function calculateSummary(metrics, leads) {
@@ -194,10 +192,6 @@ export function getActionValue(actions, actionTypes) {
   return actions
     .filter((action) => actionTypes.includes(action.action_type))
     .reduce((total, action) => total + toNumber(action.value), 0);
-}
-
-function toDateOnly(date) {
-  return date.toISOString().slice(0, 10);
 }
 
 function toNumber(value) {

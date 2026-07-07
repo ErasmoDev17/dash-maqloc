@@ -1,3 +1,5 @@
+import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
+
 const DEFAULT_META_API_VERSION = 'v23.0';
 const DEFAULT_PAGE_LIMIT = 500;
 const MAX_PAGES = 25;
@@ -12,13 +14,17 @@ const INSIGHT_FIELDS = [
   'ad_id',
   'ad_name',
   'impressions',
+  'reach',
+  'frequency',
   'clicks',
   'inline_link_clicks',
   'spend',
   'cpc',
+  'cpm',
   'ctr',
   'inline_link_click_ctr',
   'actions',
+  'cost_per_action_type',
   'action_values',
   'purchase_roas',
   'website_purchase_roas'
@@ -50,6 +56,7 @@ export async function fetchMetaAdMetrics(env, options = {}) {
 
 export function normalizeMetaInsight(row) {
   const impressions = toNumber(row.impressions);
+  const reach = toNumber(row.reach);
   const clicks = toNumber(row.inline_link_clicks || row.clicks);
   const spend = toNumber(row.spend);
   const conversions = getActionValue(row.actions, CONVERSATION_ACTION_TYPES);
@@ -64,11 +71,16 @@ export function normalizeMetaInsight(row) {
     ad_id: row.ad_id || '',
     ad_name: row.ad_name || null,
     impressions,
+    reach,
+    frequency: toNumber(row.frequency),
     clicks,
     spend,
     cpc: toNumber(row.cpc || (clicks ? spend / clicks : 0)),
+    cpm: toNumber(row.cpm || (impressions ? (spend / impressions) * 1000 : 0)),
     ctr: toNumber(row.inline_link_click_ctr || row.ctr || (impressions ? (clicks / impressions) * 100 : 0)),
     conversions,
+    cost_per_result: getCostPerActionValue(row.cost_per_action_type, CONVERSATION_ACTION_TYPES) || (conversions ? spend / conversions : 0),
+    result_type: conversions ? 'Conversas/Leads Meta' : null,
     revenue,
     roas: getRoasValue(row, spend, revenue),
     date: String(row.date_start || '').slice(0, 10),
@@ -77,12 +89,8 @@ export function normalizeMetaInsight(row) {
 }
 
 export function getMetaDateRange({ startDate, endDate } = {}) {
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-
-  const since = normalizeDateOnly(startDate) || toDateOnly(yesterday);
-  const until = normalizeDateOnly(endDate) || toDateOnly(today);
+  const since = normalizeDateOnly(startDate) || dateOnlyDaysAgo(1);
+  const until = normalizeDateOnly(endDate) || todayDateOnly();
 
   if (since > until) {
     throw httpError(400, 'startDate nao pode ser maior que endDate.');
@@ -165,6 +173,11 @@ function normalizeAdAccountId(value) {
   return text.startsWith('act_') ? text : `act_${text}`;
 }
 
+function getCostPerActionValue(actions, actionTypes) {
+  if (!Array.isArray(actions)) return 0;
+  const match = actions.find((action) => actionTypes.includes(action.action_type));
+  return toNumber(match?.value);
+}
 function getActionValue(actions, actionTypes) {
   if (!Array.isArray(actions)) return 0;
   return actions
@@ -182,10 +195,6 @@ function normalizeDateOnly(value) {
   if (!value) return null;
   const text = String(value).slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
-}
-
-function toDateOnly(date) {
-  return date.toISOString().slice(0, 10);
 }
 
 function toNumber(value) {

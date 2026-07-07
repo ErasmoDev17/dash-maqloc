@@ -3,10 +3,10 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**']
+    ignores: ['dist/**', 'node_modules/**', '.wrangler/**']
   },
   {
-    files: ['src/**/*.{js,jsx}', 'server/**/*.js', 'worker/**/*.js'],
+    files: ['src/**/*.{js,jsx}', 'server/**/*.js', 'worker/**/*.js', 'shared/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

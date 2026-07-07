@@ -4,6 +4,7 @@ import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, prepa
 import { syncSupabaseLeads } from './supabaseLeads.js';
 import { backupD1 } from './backup.js';
 import { sendSyncFailureAlert } from './alerts.js';
+import { dateOnlyDaysAgo, endOfDayInstant, startOfDayInstant, todayDateOnly } from '../../shared/date.js';
 
 const AUTHENTICATED_EMAILS = [
   'erasmoads17@gmail.com',
@@ -203,12 +204,9 @@ async function syncMetaMetrics(env, options = {}) {
 
 async function runSupabaseSync(env) {
   const startedAt = Date.now();
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
   const options = {
-    startDate: yesterday.toISOString().slice(0, 10),
-    endDate: today.toISOString().slice(0, 10)
+    startDate: dateOnlyDaysAgo(1),
+    endDate: todayDateOnly()
   };
 
   try {
@@ -327,34 +325,20 @@ async function getChatwootConversations(env, filters = {}) {
 }
 
 function getChatwootDateRange({ period = 'today', startDate, endDate } = {}) {
-  const now = new Date();
-  const startOfDay = (date) => {
-    const value = new Date(date);
-    value.setHours(0, 0, 0, 0);
-    return value;
-  };
-  const endOfDay = (date) => {
-    const value = new Date(date);
-    value.setHours(23, 59, 59, 999);
-    return value;
-  };
-
   if (period === 'custom' && startDate && endDate) {
-    return { startDate, endDate, startTime: startOfDay(`${startDate}T00:00:00`).getTime(), endTime: endOfDay(`${endDate}T00:00:00`).getTime() };
+    return { startDate, endDate, startTime: startOfDayInstant(startDate).getTime(), endTime: endOfDayInstant(endDate).getTime() };
   }
 
   if (period === 'yesterday') {
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const date = toDateOnly(yesterday);
-    return { startDate: date, endDate: date, startTime: startOfDay(yesterday).getTime(), endTime: endOfDay(yesterday).getTime() };
+    const date = dateOnlyDaysAgo(1);
+    return { startDate: date, endDate: date, startTime: startOfDayInstant(date).getTime(), endTime: endOfDayInstant(date).getTime() };
   }
 
   const days = period === '30d' ? 29 : period === '7d' ? 6 : 0;
-  const start = new Date(now);
-  start.setDate(start.getDate() - days);
+  const start = dateOnlyDaysAgo(days);
+  const end = todayDateOnly();
 
-  return { startDate: toDateOnly(start), endDate: toDateOnly(now), startTime: startOfDay(start).getTime(), endTime: endOfDay(now).getTime() };
+  return { startDate: start, endDate: end, startTime: startOfDayInstant(start).getTime(), endTime: endOfDayInstant(end).getTime() };
 }
 
 function isConversationInRange(conversation, range) {
@@ -371,9 +355,6 @@ function toTimestamp(value) {
   return Number.isNaN(date.getTime()) ? null : date.getTime();
 }
 
-function toDateOnly(date) {
-  return date.toISOString().slice(0, 10);
-}
 function buildChatwootConversationUrl(base, status, inboxId) {
   const url = new URL(`${base}/conversations`);
   url.searchParams.set('status', status);
