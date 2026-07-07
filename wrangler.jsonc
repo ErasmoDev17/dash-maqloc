@@ -3,6 +3,7 @@
   "name": "dash-maqloc",
   "main": "worker/src/index.js",
   "compatibility_date": "2026-05-27",
+  "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "CORS_ORIGIN": "https://dash-maqloc.zyra.dev.br",
     "REQUIRE_CF_ACCESS": "true",
@@ -15,7 +16,9 @@
     "META_AD_ACCOUNT_ID": "act_4411009235891500",
     "SUPABASE_URL": "https://dztbopevvpnfafuhqnrg.supabase.co",
     "CLOUDFLARE_ACCOUNT_ID": "0bc1da85299cf20e1be9d5694e291f41",
-    "D1_DATABASE_ID": "2550ebd7-b09d-4dd3-ac00-36e6db79cfcf"
+    "D1_DATABASE_ID": "2550ebd7-b09d-4dd3-ac00-36e6db79cfcf",
+    "SENTRY_DSN": "https://553f34e877421c352dd7d3a938060254@o4511691696504832.ingest.us.sentry.io/4511691735040000",
+    "ALERT_EMAIL_TO": "erasmoads17@gmail.com"
   },
   "secrets": {
     "required": [
@@ -25,7 +28,8 @@
       "META_SYNC_TOKEN",
       "SUPABASE_SERVICE_ROLE_KEY",
       "SUPABASE_SYNC_TOKEN",
-      "CLOUDFLARE_API_TOKEN"
+      "CLOUDFLARE_API_TOKEN",
+      "RESEND_API_KEY"
     ]
   },
   "routes": [

@@ -21,3 +21,8 @@ SUPABASE_SYNC_TOKEN="troque-por-um-token-seguro-para-sync-supabase"
 # Backup automatizado do D1 - Etapa 1.3
 # Token da Cloudflare com escopo minimo (D1:Edit) para gerar o export via API.
 CLOUDFLARE_API_TOKEN="seu-cloudflare-api-token-com-permissao-d1-edit"
+
+# Observabilidade - Etapa 2.5
+SENTRY_DSN="https://seu-dsn-do-projeto-cloudflare-workers-no-sentry"
+RESEND_API_KEY="seu-api-key-do-resend"
+ALERT_EMAIL_TO="seu-email-para-receber-alertas@exemplo.com"

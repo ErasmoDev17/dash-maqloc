@@ -119,6 +119,7 @@ Session duration: 24 hours
 erasmoads17@gmail.com
 joelma.bezerra@maqloc.com.br
 f.felipe1411@gmail.com
+alisson@maqloc.com.br
 gustavobarbosa@leadlandagency.com
 ```
 

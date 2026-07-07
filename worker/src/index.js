@@ -1,12 +1,15 @@
-﻿import { fetchMetaAdMetrics, getMetaDateRange } from './metaAds.js';
+﻿import * as Sentry from '@sentry/cloudflare';
+import { fetchMetaAdMetrics, getMetaDateRange } from './metaAds.js';
 import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, prepareMetricUpsert, runBatched, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
 import { syncSupabaseLeads } from './supabaseLeads.js';
 import { backupD1 } from './backup.js';
+import { sendSyncFailureAlert } from './alerts.js';
 
 const AUTHENTICATED_EMAILS = [
   'erasmoads17@gmail.com',
   'joelma.bezerra@maqloc.com.br',
   'f.felipe1411@gmail.com',
+  'alisson@maqloc.com.br',
   'gustavobarbosa@leadlandagency.com'
 ];
 
@@ -36,7 +39,9 @@ async function getCachedDashboard(db, filters) {
   return data;
 }
 
-export default {
+export default Sentry.withSentry(
+  (env) => ({ dsn: env.SENTRY_DSN, tracesSampleRate: 0.1 }),
+  {
   async scheduled(controller, env, ctx) {
     if (controller.cron === D1_BACKUP_CRON) {
       ctx.waitUntil(runD1Backup(env));
@@ -137,10 +142,14 @@ export default {
 
       return json({ ok: false, message: 'Rota nao encontrada.' }, 404, corsOrigin);
     } catch (error) {
+      if (!error.status || error.status >= 500) {
+        Sentry.captureException(error);
+      }
       return json({ ok: false, message: error.message || 'Erro interno.' }, error.status || 500, corsOrigin);
     }
   }
-};
+  }
+);
 
 async function syncMetaMetrics(env, options = {}) {
   const startedAt = Date.now();
@@ -187,6 +196,7 @@ async function syncMetaMetrics(env, options = {}) {
       message: error.message || 'Erro ao sincronizar Meta Ads.',
       raw_payload: { scheduledTime: options.scheduledTime || null }
     });
+    await sendSyncFailureAlert(env, { source: 'meta', message: error.message || 'Erro ao sincronizar Meta Ads.' });
     throw error;
   }
 }
@@ -227,6 +237,7 @@ async function runSupabaseSync(env) {
       duration_ms: Date.now() - startedAt,
       message: error.message || 'Erro ao sincronizar dados do Supabase.'
     });
+    await sendSyncFailureAlert(env, { source: 'supabase', message: error.message || 'Erro ao sincronizar dados do Supabase.' });
     throw error;
   }
 }
@@ -256,6 +267,7 @@ async function runD1Backup(env) {
       duration_ms: Date.now() - startedAt,
       message: error.message || 'Erro ao fazer backup do D1.'
     });
+    await sendSyncFailureAlert(env, { source: 'd1_backup', message: error.message || 'Erro ao fazer backup do D1.' });
     throw error;
   }
 }
