@@ -9,6 +9,17 @@ import { fetchWithRetry } from './fetchWithRetry.js';
 import { leadIngestSchema, metricIngestSchema, readValidatedJson } from './validation.js';
 import { dateOnlyDaysAgo, endOfDayInstant, startOfDayInstant, todayDateOnly } from '../../shared/date.js';
 
+const REQUIRED_SECRETS = [
+  'CHATWOOT_API_ACCESS_TOKEN',
+  'INGEST_API_TOKEN',
+  'META_ACCESS_TOKEN',
+  'META_SYNC_TOKEN',
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'SUPABASE_SYNC_TOKEN',
+  'CLOUDFLARE_API_TOKEN',
+  'RESEND_API_KEY'
+];
+
 const AUTHENTICATED_EMAILS = [
   'erasmoads17@gmail.com',
   'joelma.bezerra@maqloc.com.br',
@@ -73,7 +84,7 @@ export default Sentry.withSentry(
 
     try {
       if (request.method === 'GET' && url.pathname === '/api/health') {
-        return json({ ok: true, service: 'dash-maqloc-worker', database: 'd1' }, 200, corsOrigin);
+        return await handleHealthCheck(env, corsOrigin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/dashboard') {
@@ -326,6 +337,29 @@ async function safeInsertMetaSyncLog(db, payload) {
   } catch (_) {
     // O log nao deve impedir a sincronizacao caso a migration ainda nao tenha sido aplicada.
   }
+}
+
+export async function handleHealthCheck(env, corsOrigin) {
+  const missingSecrets = REQUIRED_SECRETS.filter((key) => !env[key]);
+
+  let databaseOk = false;
+  let databaseError;
+  try {
+    await env.DB.prepare('SELECT 1').first();
+    databaseOk = true;
+  } catch (error) {
+    databaseError = error.message || 'Erro desconhecido ao consultar o D1.';
+  }
+
+  const ok = databaseOk && missingSecrets.length === 0;
+
+  return json({
+    ok,
+    service: 'dash-maqloc-worker',
+    database: databaseOk ? 'd1' : 'error',
+    ...(databaseError ? { databaseError } : {}),
+    ...(missingSecrets.length ? { missingSecrets } : {})
+  }, ok ? 200 : 503, corsOrigin);
 }
 
 async function getChatwootConversations(env, filters = {}) {
