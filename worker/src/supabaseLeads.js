@@ -1,4 +1,5 @@
 import { prepareLeadUpsert, prepareMetricUpsert, runBatched } from './repository.js';
+import { fetchWithRetry } from './fetchWithRetry.js';
 
 const SUPABASE_LEAD_TABLES = [
   { name: 'lead_meta_ads', source: 'meta', dateColumn: 'created_at', map: mapMetaLead },
@@ -81,7 +82,7 @@ async function fetchSupabaseRows(env, tableName, filters) {
 
   while (true) {
     const url = buildSupabaseUrl(env.SUPABASE_URL, tableName, { ...filters, limit: pageSize, offset });
-    const response = await fetch(url, {
+    const response = await fetchWithRetry(url, {
       headers: {
         apikey: env.SUPABASE_SERVICE_ROLE_KEY,
         Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,

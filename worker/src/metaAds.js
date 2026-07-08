@@ -1,4 +1,5 @@
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
+import { fetchWithRetry } from './fetchWithRetry.js';
 
 const DEFAULT_META_API_VERSION = 'v23.0';
 const DEFAULT_PAGE_LIMIT = 500;
@@ -132,7 +133,7 @@ function buildInsightsUrl(config, range, options = {}) {
 }
 
 async function fetchMetaJson(url) {
-  const response = await fetch(url);
+  const response = await fetchWithRetry(url);
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {

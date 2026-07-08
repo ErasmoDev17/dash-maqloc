@@ -5,6 +5,8 @@ import { syncSupabaseLeads } from './supabaseLeads.js';
 import { backupD1 } from './backup.js';
 import { sendSyncFailureAlert } from './alerts.js';
 import { reconcileSupabaseD1 } from './reconciliation.js';
+import { fetchWithRetry } from './fetchWithRetry.js';
+import { leadIngestSchema, metricIngestSchema, readValidatedJson } from './validation.js';
 import { dateOnlyDaysAgo, endOfDayInstant, startOfDayInstant, todayDateOnly } from '../../shared/date.js';
 
 const AUTHENTICATED_EMAILS = [
@@ -138,13 +140,15 @@ export default Sentry.withSentry(
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/lead') {
         await assertRateLimit(request, env.RATE_LIMITER_INGEST);
         assertIngestAuthorization(request, env);
-        return json(await upsertLead(env.DB, await request.json()), 201, corsOrigin);
+        const payload = await readValidatedJson(request, leadIngestSchema);
+        return json(await upsertLead(env.DB, payload), 201, corsOrigin);
       }
 
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/metric') {
         await assertRateLimit(request, env.RATE_LIMITER_INGEST);
         assertIngestAuthorization(request, env);
-        return json(await upsertMetric(env.DB, await request.json()), 201, corsOrigin);
+        const payload = await readValidatedJson(request, metricIngestSchema);
+        return json(await upsertMetric(env.DB, payload), 201, corsOrigin);
       }
 
       return json({ ok: false, message: 'Rota nao encontrada.' }, 404, corsOrigin);
@@ -432,7 +436,7 @@ async function fetchAllPages(url, headers, maxPages = 12) {
   const all = [];
   for (let page = 1; page <= maxPages; page++) {
     const separator = url.includes('?') ? '&' : '?';
-    const response = await fetch(`${url}${separator}page=${page}`, { headers });
+    const response = await fetchWithRetry(`${url}${separator}page=${page}`, { headers });
     if (!response.ok) return page === 1 ? null : all;
     const data = await response.json();
     const payload = data.data?.payload || data.payload || [];

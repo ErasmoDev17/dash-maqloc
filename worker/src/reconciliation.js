@@ -1,6 +1,7 @@
 import { syncSupabaseLeads } from './supabaseLeads.js';
 import { sendSyncFailureAlert } from './alerts.js';
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
+import { fetchWithRetry } from './fetchWithRetry.js';
 
 const RECONCILE_TABLES = ['lead_meta_ads', 'lead_google_ads', 'lead_organico'];
 const RESYNC_WINDOW_DAYS = 90;
@@ -38,7 +39,7 @@ export async function reconcileSupabaseD1(env) {
 
 async function countSupabaseRows(env, tableName) {
   const url = `${String(env.SUPABASE_URL).replace(/\/$/, '')}/rest/v1/${tableName}?select=id&limit=1`;
-  const response = await fetch(url, {
+  const response = await fetchWithRetry(url, {
     headers: {
       apikey: env.SUPABASE_SERVICE_ROLE_KEY,
       Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
