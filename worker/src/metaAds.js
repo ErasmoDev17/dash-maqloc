@@ -1,5 +1,6 @@
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
 import { fetchWithRetry } from './fetchWithRetry.js';
+import { getActionValue, httpError, toNumber } from './utils.js';
 
 const DEFAULT_META_API_VERSION = 'v23.0';
 const DEFAULT_PAGE_LIMIT = 500;
@@ -179,13 +180,6 @@ function getCostPerActionValue(actions, actionTypes) {
   const match = actions.find((action) => actionTypes.includes(action.action_type));
   return toNumber(match?.value);
 }
-function getActionValue(actions, actionTypes) {
-  if (!Array.isArray(actions)) return 0;
-  return actions
-    .filter((action) => actionTypes.includes(action.action_type))
-    .reduce((total, action) => total + toNumber(action.value), 0);
-}
-
 function getRangeDays(since, until) {
   const startTime = Date.parse(`${since}T00:00:00.000Z`);
   const endTime = Date.parse(`${until}T00:00:00.000Z`);
@@ -198,14 +192,3 @@ function normalizeDateOnly(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
 }
 
-function toNumber(value) {
-  if (value === null || value === undefined || value === '') return 0;
-  if (typeof value === 'number') return value;
-  return Number(String(value).replace(',', '.')) || 0;
-}
-
-function httpError(status, message) {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-}

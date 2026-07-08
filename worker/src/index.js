@@ -8,6 +8,7 @@ import { reconcileSupabaseD1 } from './reconciliation.js';
 import { fetchWithRetry } from './fetchWithRetry.js';
 import { leadIngestSchema, metricIngestSchema, readValidatedJson } from './validation.js';
 import { dateOnlyDaysAgo, endOfDayInstant, startOfDayInstant, todayDateOnly } from '../../shared/date.js';
+import { httpError } from './utils.js';
 
 const REQUIRED_SECRETS = [
   'CHATWOOT_API_ACCESS_TOKEN',
@@ -718,12 +719,6 @@ function corsHeaders(origin) {
 
   if (origin) headers['Access-Control-Allow-Origin'] = origin;
   return headers;
-}
-
-function httpError(status, message) {
-  const error = new Error(message);
-  error.status = status;
-  return error;
 }
 
 

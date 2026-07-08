@@ -1,3 +1,5 @@
+import { httpError } from './utils.js';
+
 const CLOUDFLARE_API_BASE = 'https://api.cloudflare.com/client/v4';
 
 export async function backupD1(env) {
@@ -54,8 +56,3 @@ async function requestExport(env, currentBookmark) {
   return requestExport(env, result.at_bookmark);
 }
 
-function httpError(status, message) {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-}

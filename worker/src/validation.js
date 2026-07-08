@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { httpError } from './utils.js';
 
 export const MAX_INGEST_BODY_BYTES = 100 * 1024;
 
@@ -36,10 +37,4 @@ export async function readValidatedJson(request, schema, maxBytes = MAX_INGEST_B
   }
 
   return result.data;
-}
-
-function httpError(status, message) {
-  const error = new Error(message);
-  error.status = status;
-  return error;
 }

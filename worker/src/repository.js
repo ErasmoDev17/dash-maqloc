@@ -8,6 +8,7 @@ import {
   META_CONVERSATION_ACTION_TYPES,
   META_LEAD_ACTION_TYPES
 } from './metrics.js';
+import { httpError, toNumber } from './utils.js';
 
 export async function getDashboard(db, filters) {
   const range = getDateRange(filters);
@@ -417,12 +418,12 @@ function normalizeExternalId(value) {
   return text || null;
 }
 export function normalizeMetric(payload) {
-  const impressions = Number(payload.impressions || payload.impressoes || 0);
-  const clicks = Number(payload.clicks || payload.cliques || payload.clique_no_link || 0);
-  const reach = Number(payload.reach || payload.alcance || 0);
-  const spend = Number(payload.spend || payload.valor_usado || 0);
-  const conversions = Number(payload.conversions || payload.conversas || payload.lead || 0);
-  const revenue = Number(payload.revenue || payload.receita || 0);
+  const impressions = toNumber(payload.impressions || payload.impressoes || 0);
+  const clicks = toNumber(payload.clicks || payload.cliques || payload.clique_no_link || 0);
+  const reach = toNumber(payload.reach || payload.alcance || 0);
+  const spend = toNumber(payload.spend || payload.valor_usado || 0);
+  const conversions = toNumber(payload.conversions || payload.conversas || payload.lead || 0);
+  const revenue = toNumber(payload.revenue || payload.receita || 0);
 
   return {
     platform: normalizePlatform(payload.platform || payload.plataforma),
@@ -436,14 +437,14 @@ export function normalizeMetric(payload) {
     keyword: payload.keyword || '',
     impressions,
     reach,
-    frequency: Number(payload.frequency || payload.frequencia || 0),
+    frequency: toNumber(payload.frequency || payload.frequencia || 0),
     clicks,
     spend,
-    cpc: Number(payload.cpc || payload.custo_por_cliques || (clicks ? spend / clicks : 0)),
-    cpm: Number(payload.cpm || (impressions ? (spend / impressions) * 1000 : 0)),
-    ctr: Number(payload.ctr || (impressions ? (clicks / impressions) * 100 : 0)),
+    cpc: toNumber(payload.cpc || payload.custo_por_cliques || (clicks ? spend / clicks : 0)),
+    cpm: toNumber(payload.cpm || (impressions ? (spend / impressions) * 1000 : 0)),
+    ctr: toNumber(payload.ctr || (impressions ? (clicks / impressions) * 100 : 0)),
     conversions,
-    cost_per_result: Number(payload.cost_per_result || payload.custo_por_resultado || (conversions ? spend / conversions : 0)),
+    cost_per_result: toNumber(payload.cost_per_result || payload.custo_por_resultado || (conversions ? spend / conversions : 0)),
     result_type: payload.result_type || payload.tipo_resultado || null,
     revenue,
     roas: toNumber(payload.roas || payload.purchase_roas?.[0]?.value || payload.website_purchase_roas?.[0]?.value || (spend ? revenue / spend : 0)),
@@ -451,11 +452,6 @@ export function normalizeMetric(payload) {
   };
 }
 
-function toNumber(value) {
-  if (value === null || value === undefined || value === '') return 0;
-  if (typeof value === 'number') return value;
-  return Number(String(value).replace(',', '.')) || 0;
-}
 function normalizePlatform(value) {
   const text = String(value || '').toLowerCase();
   if (text.includes('facebook') || text.includes('instagram') || text.includes('meta')) return 'meta';
@@ -467,12 +463,6 @@ function normalizeTimestamp(value) {
   if (!value) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-function httpError(status, message) {
-  const error = new Error(message);
-  error.status = status;
-  return error;
 }
 
 

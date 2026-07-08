@@ -1,5 +1,6 @@
 import { prepareLeadUpsert, prepareMetricUpsert, runBatched } from './repository.js';
 import { fetchWithRetry } from './fetchWithRetry.js';
+import { httpError, toNumber } from './utils.js';
 
 const SUPABASE_LEAD_TABLES = [
   { name: 'lead_meta_ads', source: 'meta', dateColumn: 'created_at', map: mapMetaLead },
@@ -198,11 +199,6 @@ export function mapGoogleMetric(row) {
   };
 }
 
-function toNumber(value) {
-  if (value === null || value === undefined || value === '') return 0;
-  if (typeof value === 'number') return value;
-  return Number(String(value).replace(',', '.')) || 0;
-}
 export function mapMetaLead(row) {
   return {
     ...row,
@@ -280,13 +276,6 @@ function normalizeDate(value) {
   const text = String(value || '').trim();
   return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
 }
-
-function httpError(status, message) {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-}
-
 
 
 

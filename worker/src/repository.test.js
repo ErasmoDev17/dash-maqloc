@@ -41,12 +41,9 @@ describe('normalizeMetric', () => {
     expect(normalizeMetric({ platform: 'google' }).platform).toBe('google');
   });
 
-  // BUG CONHECIDO (item 3.3 do plano): normalizeMetric usa Number() puro, sem tratar
-  // virgula decimal como o toNumber() usado em metaAds.js/supabaseLeads.js. Numeros no
-  // formato brasileiro ("1234,56") viram NaN aqui. Documentado, correcao fica pra Etapa 3.
-  it('NAO trata numeros com virgula decimal (bug conhecido, ver item 3.3 do plano)', () => {
+  it('trata numeros no formato brasileiro com virgula decimal', () => {
     const metric = normalizeMetric({ platform: 'google', spend: '1234,56' });
-    expect(metric.spend).toBeNaN();
+    expect(metric.spend).toBeCloseTo(1234.56);
   });
 
   it('calcula cpc/cpm/ctr quando nao informados diretamente', () => {

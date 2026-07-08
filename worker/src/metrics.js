@@ -1,4 +1,7 @@
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
+import { getActionValue, toNumber } from './utils.js';
+
+export { getActionValue };
 
 export const META_CONVERSATION_ACTION_TYPES = [
   'onsite_conversion.messaging_conversation_started_7d',
@@ -185,15 +188,4 @@ export function buildTopAds(metrics, platform) {
     }))
     .sort((first, second) => second.conversations - first.conversations || first.cpl - second.cpl)
     .slice(0, 10);
-}
-
-export function getActionValue(actions, actionTypes) {
-  if (!Array.isArray(actions)) return 0;
-  return actions
-    .filter((action) => actionTypes.includes(action.action_type))
-    .reduce((total, action) => total + toNumber(action.value), 0);
-}
-
-function toNumber(value) {
-  return Number(value || 0);
 }
