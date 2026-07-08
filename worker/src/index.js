@@ -4,6 +4,7 @@ import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, prepa
 import { syncSupabaseLeads } from './supabaseLeads.js';
 import { backupD1 } from './backup.js';
 import { sendSyncFailureAlert } from './alerts.js';
+import { reconcileSupabaseD1 } from './reconciliation.js';
 import { dateOnlyDaysAgo, endOfDayInstant, startOfDayInstant, todayDateOnly } from '../../shared/date.js';
 
 const AUTHENTICATED_EMAILS = [
@@ -16,6 +17,7 @@ const AUTHENTICATED_EMAILS = [
 
 const D1_BACKUP_CRON = '0 5 * * *';
 const SUPABASE_SYNC_CRON = '30 8,14,21 * * *';
+const RECONCILIATION_CRON = '0 6 * * *';
 
 const DASHBOARD_CACHE_TTL_MS = 7000;
 const DASHBOARD_CACHE_MAX_ENTRIES = 50;
@@ -50,6 +52,10 @@ export default Sentry.withSentry(
     }
     if (controller.cron === SUPABASE_SYNC_CRON) {
       ctx.waitUntil(runSupabaseSync(env));
+      return;
+    }
+    if (controller.cron === RECONCILIATION_CRON) {
+      ctx.waitUntil(runReconciliation(env));
       return;
     }
     ctx.waitUntil(syncMetaMetrics(env, { scheduledTime: controller.scheduledTime }));
@@ -223,6 +229,16 @@ async function runSupabaseSync(env) {
       raw_payload: result
     });
 
+    const rowErrors = [...result.tables, ...result.metricsTables]
+      .flatMap((table) => table.errors.map((error) => `${table.table} (id ${error.id}): ${error.message}`));
+
+    if (rowErrors.length > 0) {
+      await sendSyncFailureAlert(env, {
+        source: 'supabase (linhas com erro)',
+        message: rowErrors.join('\n')
+      });
+    }
+
     return result;
   } catch (error) {
     await safeInsertMetaSyncLog(env.DB, {
@@ -236,6 +252,36 @@ async function runSupabaseSync(env) {
       message: error.message || 'Erro ao sincronizar dados do Supabase.'
     });
     await sendSyncFailureAlert(env, { source: 'supabase', message: error.message || 'Erro ao sincronizar dados do Supabase.' });
+    throw error;
+  }
+}
+
+async function runReconciliation(env) {
+  const startedAt = Date.now();
+
+  try {
+    const result = await reconcileSupabaseD1(env);
+
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'reconciliation',
+      mode: 'scheduled',
+      status: 'success',
+      synced: result.divergences.length,
+      duration_ms: Date.now() - startedAt,
+      raw_payload: result
+    });
+
+    return result;
+  } catch (error) {
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'reconciliation',
+      mode: 'scheduled',
+      status: 'error',
+      synced: 0,
+      duration_ms: Date.now() - startedAt,
+      message: error.message || 'Erro ao reconciliar Supabase e D1.'
+    });
+    await sendSyncFailureAlert(env, { source: 'reconciliation', message: error.message || 'Erro ao reconciliar Supabase e D1.' });
     throw error;
   }
 }
