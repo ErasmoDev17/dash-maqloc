@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import App from './App.jsx';
+import { AppErrorBoundary } from './components/ErrorBoundary.jsx';
 import './styles.css';
 
 if (import.meta.env.VITE_SENTRY_DSN) {
@@ -13,6 +14,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </React.StrictMode>
 );

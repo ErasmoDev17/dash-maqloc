@@ -44,7 +44,7 @@ const periods = [
 
 export default function App() {
   const [activeView, setActiveView]     = useState('dashboard');
-  const [theme, setTheme]               = useState('light');
+  const [theme, setTheme]               = useState(() => localStorage.getItem('theme') || 'light');
   const [period, setPeriod]             = useState('7d');
   const [customRange, setCustomRange]   = useState({ startDate: '', endDate: '' });
   const [data, setData]                 = useState(null);
@@ -66,32 +66,57 @@ const [refreshKey, setRefreshKey]     = useState(0);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    localStorage.setItem('theme', theme);
   }, [theme]);
 
   useEffect(() => {
     if (activeView === 'crm') return undefined;
     let active = true;
+    let inFlight = false;
+    let controller = null;
     async function load() {
-      try { setLoading(true); setError(''); const d = await getDashboard(params); if (active) setData(d); }
-      catch (err) { if (active) setError(err.message); }
-      finally { if (active) setLoading(false); }
+      if (inFlight) return;
+      inFlight = true;
+      controller = new AbortController();
+      try {
+        setLoading(true); setError('');
+        const d = await getDashboard(params, controller.signal);
+        if (active) setData(d);
+      } catch (err) {
+        if (active && err.name !== 'AbortError') setError(err.message);
+      } finally {
+        inFlight = false;
+        if (active) setLoading(false);
+      }
     }
     load();
     const timer = setInterval(load, 7000);
-    return () => { active = false; clearInterval(timer); };
+    return () => { active = false; clearInterval(timer); controller?.abort(); };
   }, [activeView, params, refreshKey]);
 
   useEffect(() => {
     if (activeView !== 'crm') return undefined;
     let active = true;
+    let inFlight = false;
+    let controller = null;
     async function loadCrm() {
-      try { setLoading(true); setError(''); const d = await getChatwootConversations({ period: crmPeriod, ...(crmInboxId ? { inboxId: crmInboxId } : {}), ...(crmPeriod === 'custom' ? crmCustomRange : {}) }); if (active) setCrmData(d); }
-      catch (err) { if (active) setError(err.message); }
-      finally { if (active) setLoading(false); }
+      if (inFlight) return;
+      inFlight = true;
+      controller = new AbortController();
+      try {
+        setLoading(true); setError('');
+        const d = await getChatwootConversations({ period: crmPeriod, ...(crmInboxId ? { inboxId: crmInboxId } : {}), ...(crmPeriod === 'custom' ? crmCustomRange : {}) }, controller.signal);
+        if (active) setCrmData(d);
+      } catch (err) {
+        if (active && err.name !== 'AbortError') setError(err.message);
+      } finally {
+        inFlight = false;
+        if (active) setLoading(false);
+      }
     }
     loadCrm();
     const timer = setInterval(loadCrm, 30000);
-    return () => { active = false; clearInterval(timer); };
+    return () => { active = false; clearInterval(timer); controller?.abort(); };
   }, [activeView, crmInboxId, crmPeriod, crmCustomRange, refreshKey]);
 
   async function handleMetaSync() {
