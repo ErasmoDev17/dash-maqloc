@@ -47,18 +47,17 @@ export function LeadsTable({ title, description, rows }) {
               </tr>
             )}
             {paginated.map((lead) => {
-              const raw = parsePayload(lead.raw_payload);
-              const url = safeExternalUrl(lead.chatwoot_url || raw.link_whatsapp || raw.chatwoot_url);
+              const url = safeExternalUrl(lead.chatwoot_url);
               const status = lead.status || 'novo';
 
               return (
                 <tr key={lead.id} className="transition hover:bg-[var(--color-hover)]">
-                  <td className="whitespace-nowrap px-5 py-3 text-[13px] font-medium text-[var(--color-text-primary)]">{raw.id || lead.external_id || lead.id || ''}</td>
-                  <td className="max-w-56 px-5 py-3 text-[13px] font-medium text-[var(--color-text-primary)]">{leadName(lead, raw)}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{leadPhone(lead, raw)}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{leadCity(raw)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-[13px] font-medium text-[var(--color-text-primary)]">{lead.display_id || ''}</td>
+                  <td className="max-w-56 px-5 py-3 text-[13px] font-medium text-[var(--color-text-primary)]">{leadName(lead)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{leadPhone(lead)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{leadCity(lead)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{originLabel(lead.origem)}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatDate(lead.created_at || raw.created_at || raw.data)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatDate(lead.created_at)}</td>
                   <td className="px-5 py-3">
                     <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${statusClass[status] || statusClass.novo}`}>
                       {status}
@@ -137,28 +136,20 @@ function Pagination({ total, currentPage, totalPages, onPage }) {
   );
 }
 
-function parsePayload(value) {
-  try {
-    return typeof value === 'string' ? JSON.parse(value || '{}') : (value || {});
-  } catch (_) {
-    return {};
-  }
-}
-
-function leadName(lead, raw) {
-  const name = String(raw.nome || lead.nome || '').trim();
+function leadName(lead) {
+  const name = String(lead.nome || '').trim();
   if (/^Lead Google( - .*| #\d+)$/i.test(name)) return '';
   return name;
 }
 
-function leadPhone(lead, raw) {
-  const phone = String(raw.telefone || lead.telefone || '').trim();
+function leadPhone(lead) {
+  const phone = String(lead.telefone || '').trim();
   if (/^google-\d+$/i.test(phone)) return '';
   return phone;
 }
 
-function leadCity(raw) {
-  return [raw.cidade, raw.estado].filter(Boolean).join(' / ');
+function leadCity(lead) {
+  return [lead.cidade, lead.estado].filter(Boolean).join(' / ');
 }
 
 function originLabel(v) {

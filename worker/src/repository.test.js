@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyChannel, normalizeLead, normalizeMetric } from './repository.js';
+import { classifyChannel, mapLeadRow, normalizeLead, normalizeMetric } from './repository.js';
 
 describe('normalizeLead', () => {
   it('normaliza telefone de 11 digitos adicionando o DDI 55', () => {
@@ -56,6 +56,52 @@ describe('normalizeMetric', () => {
   it('trunca a data para os primeiros 10 caracteres (YYYY-MM-DD)', () => {
     const metric = normalizeMetric({ platform: 'meta', date: '2026-07-08T00:00:00.000Z' });
     expect(metric.date).toBe('2026-07-08');
+  });
+});
+
+describe('mapLeadRow', () => {
+  it('nao inclui raw_payload na saida', () => {
+    const row = { id: '1', nome: 'Fulano', telefone: '5511999999999', responded: 0, raw_payload: '{"cidade":"Recife"}' };
+    const lead = mapLeadRow(row);
+    expect(lead.raw_payload).toBeUndefined();
+  });
+
+  it('preenche nome/telefone/chatwoot_url a partir do raw_payload quando as colunas estao vazias', () => {
+    const row = {
+      id: '1',
+      nome: null,
+      telefone: '',
+      chatwoot_url: null,
+      responded: 0,
+      raw_payload: JSON.stringify({ nome: 'Fulano', telefone: '5511999999999', link_whatsapp: 'https://wa.me/5511999999999' })
+    };
+    const lead = mapLeadRow(row);
+    expect(lead.nome).toBe('Fulano');
+    expect(lead.telefone).toBe('5511999999999');
+    expect(lead.chatwoot_url).toBe('https://wa.me/5511999999999');
+  });
+
+  it('nao sobrescreve colunas ja preenchidas com o conteudo do raw_payload', () => {
+    const row = { id: '1', nome: 'Nome Real', telefone: '5511999999999', responded: 0, raw_payload: JSON.stringify({ nome: 'Nome Antigo' }) };
+    const lead = mapLeadRow(row);
+    expect(lead.nome).toBe('Nome Real');
+  });
+
+  it('extrai cidade/estado e display_id do raw_payload', () => {
+    const row = { id: 'uuid-1', external_id: 'ext-1', responded: 1, raw_payload: JSON.stringify({ cidade: 'Recife', estado: 'PE', id: 'chatwoot-9' }) };
+    const lead = mapLeadRow(row);
+    expect(lead.cidade).toBe('Recife');
+    expect(lead.estado).toBe('PE');
+    expect(lead.display_id).toBe('chatwoot-9');
+    expect(lead.responded).toBe(true);
+  });
+
+  it('usa external_id e depois id como fallback de display_id quando o raw_payload nao tem id', () => {
+    const row = { id: 'uuid-1', external_id: 'ext-1', responded: 0, raw_payload: '{}' };
+    expect(mapLeadRow(row).display_id).toBe('ext-1');
+
+    const rowSemExternalId = { id: 'uuid-1', external_id: null, responded: 0, raw_payload: '{}' };
+    expect(mapLeadRow(rowSemExternalId).display_id).toBe('uuid-1');
   });
 });
 

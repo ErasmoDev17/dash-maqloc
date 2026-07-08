@@ -377,8 +377,21 @@ function parseJson(value) {
   }
 }
 
-function mapLeadRow(row) {
-  return { ...row, responded: Boolean(row.responded) };
+export function mapLeadRow(row) {
+  const { raw_payload, ...rest } = row;
+  const raw = parseJson(raw_payload);
+
+  return {
+    ...rest,
+    responded: Boolean(row.responded),
+    nome: row.nome || raw.nome || null,
+    telefone: row.telefone || raw.telefone || '',
+    chatwoot_url: row.chatwoot_url || raw.link_whatsapp || raw.chatwoot_url || null,
+    created_at: row.created_at || raw.created_at || raw.data || null,
+    cidade: raw.cidade || null,
+    estado: raw.estado || null,
+    display_id: raw.id || row.external_id || row.id
+  };
 }
 
 export function normalizeLead(payload) {
