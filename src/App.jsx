@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   BarChart3,
   Megaphone,
@@ -20,6 +20,8 @@ import { TopAdsTable } from './components/TopAdsTable.jsx';
 import { getChatwootConversations, getDashboard, syncMetaAds, syncSupabaseLeads } from './services/api.js';
 import { formatCurrency, formatNumber, formatPercent, formatRatio } from './utils/formatters.js';
 import { dateOnlyDaysAgo, todayDateOnly } from '../shared/date.js';
+import { useTheme } from './hooks/useTheme.js';
+import { usePolling } from './hooks/usePolling.js';
 
 const menu = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
@@ -45,16 +47,13 @@ const periods = [
 
 export default function App() {
   const [activeView, setActiveView]     = useState('dashboard');
-  const [theme, setTheme]               = useState(() => localStorage.getItem('theme') || 'dark');
+  const [theme, setTheme]               = useTheme();
   const [period, setPeriod]             = useState('7d');
   const [customRange, setCustomRange]   = useState({ startDate: '', endDate: '' });
-  const [data, setData]                 = useState(null);
-  const [crmData, setCrmData]           = useState(null);
   const [crmInboxId, setCrmInboxId]     = useState('');
   const [crmPeriod, setCrmPeriod]       = useState('today');
   const [crmCustomRange, setCrmCustomRange] = useState({ startDate: '', endDate: '' });
-  const [loading, setLoading]           = useState(true);
-  const [error, setError]               = useState('');
+  const [syncError, setSyncError]       = useState('');
   const [syncingMeta, setSyncingMeta]   = useState(false);
   const [syncingSupabase, setSyncingSupabase] = useState(false);
   const [syncMessage, setSyncMessage]   = useState('');
@@ -66,77 +65,39 @@ export default function App() {
     [period, page.platform, customRange]
   );
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.documentElement.classList.toggle('light', theme === 'light');
-    localStorage.setItem('theme', theme);
-  }, [theme]);
+  const dashboard = usePolling(
+    (signal) => getDashboard(params, signal),
+    { enabled: activeView !== 'crm', intervalMs: 7000, deps: [activeView, params, refreshKey] }
+  );
 
-  useEffect(() => {
-    if (activeView === 'crm') return undefined;
-    let active = true;
-    let inFlight = false;
-    let controller = null;
-    async function load() {
-      if (inFlight) return;
-      inFlight = true;
-      controller = new AbortController();
-      try {
-        setLoading(true); setError('');
-        const d = await getDashboard(params, controller.signal);
-        if (active) setData(d);
-      } catch (err) {
-        if (active && err.name !== 'AbortError') setError(err.message);
-      } finally {
-        inFlight = false;
-        if (active) setLoading(false);
-      }
-    }
-    load();
-    const timer = setInterval(load, 7000);
-    return () => { active = false; clearInterval(timer); controller?.abort(); };
-  }, [activeView, params, refreshKey]);
+  const crm = usePolling(
+    (signal) => getChatwootConversations(
+      { period: crmPeriod, ...(crmInboxId ? { inboxId: crmInboxId } : {}), ...(crmPeriod === 'custom' ? crmCustomRange : {}) },
+      signal
+    ),
+    { enabled: activeView === 'crm', intervalMs: 30000, deps: [activeView, crmInboxId, crmPeriod, crmCustomRange, refreshKey] }
+  );
 
-  useEffect(() => {
-    if (activeView !== 'crm') return undefined;
-    let active = true;
-    let inFlight = false;
-    let controller = null;
-    async function loadCrm() {
-      if (inFlight) return;
-      inFlight = true;
-      controller = new AbortController();
-      try {
-        setLoading(true); setError('');
-        const d = await getChatwootConversations({ period: crmPeriod, ...(crmInboxId ? { inboxId: crmInboxId } : {}), ...(crmPeriod === 'custom' ? crmCustomRange : {}) }, controller.signal);
-        if (active) setCrmData(d);
-      } catch (err) {
-        if (active && err.name !== 'AbortError') setError(err.message);
-      } finally {
-        inFlight = false;
-        if (active) setLoading(false);
-      }
-    }
-    loadCrm();
-    const timer = setInterval(loadCrm, 30000);
-    return () => { active = false; clearInterval(timer); controller?.abort(); };
-  }, [activeView, crmInboxId, crmPeriod, crmCustomRange, refreshKey]);
+  const data = dashboard.data;
+  const crmData = crm.data;
+  const loading = activeView === 'crm' ? crm.loading : dashboard.loading;
+  const error = syncError || (activeView === 'crm' ? crm.error : dashboard.error);
 
   async function handleMetaSync() {
     try {
       if (period === 'custom' && (!customRange.startDate || !customRange.endDate)) {
-        setError('Selecione data inicial e final para sincronizar Meta Ads.');
+        setSyncError('Selecione data inicial e final para sincronizar Meta Ads.');
         return;
       }
 
       setSyncingMeta(true);
-      setError('');
+      setSyncError('');
       setSyncMessage('');
       const result = await syncMetaAds(getSyncDateRange(period, customRange));
       setSyncMessage(`Meta Ads sincronizado: ${formatNumber(result.synced)} registros salvos.`);
       setRefreshKey((k) => k + 1);
     } catch (err) {
-      setError(err.message || 'Erro ao sincronizar Meta Ads.');
+      setSyncError(err.message || 'Erro ao sincronizar Meta Ads.');
     } finally {
       setSyncingMeta(false);
     }
@@ -145,13 +106,13 @@ export default function App() {
   async function handleSupabaseSync() {
     try {
       setSyncingSupabase(true);
-      setError('');
+      setSyncError('');
       setSyncMessage('');
       const result = await syncSupabaseLeads(getSyncDateRange(period, customRange));
       setSyncMessage(`Dados do Supabase sincronizados: ${formatNumber(result.synced)} leads e ${formatNumber(result.metricsSynced || 0)} metricas salvas.`);
       setRefreshKey((k) => k + 1);
     } catch (err) {
-      setError(err.message || 'Erro ao sincronizar dados do Supabase.');
+      setSyncError(err.message || 'Erro ao sincronizar dados do Supabase.');
     } finally {
       setSyncingSupabase(false);
     }
