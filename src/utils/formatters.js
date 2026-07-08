@@ -7,7 +7,7 @@ export function formatCurrency(value) {
 }
 
 export function formatNumber(value) {
-  return new Intl.NumberFormat('pt-BR').format(Number(value || 0));
+  return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(Number(value || 0));
 }
 
 export function formatPercent(value) {

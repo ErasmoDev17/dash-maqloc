@@ -670,7 +670,12 @@ function corsHeaders(origin) {
   const headers = {
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-    Vary: 'Origin'
+    Vary: 'Origin',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin'
   };
 
   if (origin) headers['Access-Control-Allow-Origin'] = origin;
