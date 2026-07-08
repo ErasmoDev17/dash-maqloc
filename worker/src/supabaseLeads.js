@@ -167,6 +167,7 @@ export function mapGoogleMetric(row) {
   const date = String(row.data_referencia || row.data_inicio || row.created_at || '').slice(0, 10);
 
   return {
+    ...row,
     platform: 'google',
     campaign_id: row.id_conta ? `${row.id_conta}:${campaignName}` : campaignName,
     campaign_name: campaignName,
@@ -192,8 +193,7 @@ export function mapGoogleMetric(row) {
     data_inicio: row.data_inicio,
     data_fim: row.data_fim,
     raw_source: 'supabase',
-    raw_table: 'metricas_google_ads',
-    ...row
+    raw_table: 'metricas_google_ads'
   };
 }
 
@@ -204,6 +204,7 @@ function toNumber(value) {
 }
 export function mapMetaLead(row) {
   return {
+    ...row,
     external_id: `supabase:lead_meta_ads:${row.id}`,
     origem: 'meta',
     origem_detalhe: row.campanha || row.tipo_de_anuncio || 'Meta Ads',
@@ -219,8 +220,7 @@ export function mapMetaLead(row) {
     chatwoot_url: row.link_whatsapp,
     message: row.mensagem_do_lead,
     raw_source: 'supabase',
-    raw_table: 'lead_meta_ads',
-    ...row
+    raw_table: 'lead_meta_ads'
   };
 }
 
@@ -260,6 +260,7 @@ function cleanUtm(value) {
 
 export function mapOrganicLead(row) {
   return {
+    ...row,
     external_id: `supabase:lead_organico:${row.id}`,
     origem: 'organico',
     origem_detalhe: row.conversionSouce || row.souceApp || row.souce || 'WhatsApp orgânico',
@@ -270,8 +271,7 @@ export function mapOrganicLead(row) {
     message_id: row.chatwootMessageId,
     session_id: row.session_id,
     raw_source: 'supabase',
-    raw_table: 'lead_organico',
-    ...row
+    raw_table: 'lead_organico'
   };
 }
 

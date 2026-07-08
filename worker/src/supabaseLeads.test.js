@@ -13,6 +13,12 @@ describe('mapMetaLead', () => {
     const lead = mapMetaLead({ id: 1, link_whatsapp: 'https://wa.me/5511999999999' });
     expect(lead.chatwoot_url).toBe('https://wa.me/5511999999999');
   });
+
+  it('nao deixa a linha bruta sobrescrever os campos calculados (item 2.9)', () => {
+    const lead = mapMetaLead({ id: 42, origem: 'valor-da-linha-bruta', raw_table: 'valor-da-linha-bruta' });
+    expect(lead.origem).toBe('meta');
+    expect(lead.raw_table).toBe('lead_meta_ads');
+  });
 });
 
 describe('mapGoogleLead', () => {
@@ -41,6 +47,12 @@ describe('mapOrganicLead', () => {
     expect(lead.origem).toBe('organico');
     expect(lead.origem_detalhe).toBe('WhatsApp orgânico');
   });
+
+  it('nao deixa a linha bruta sobrescrever os campos calculados (item 2.9)', () => {
+    const lead = mapOrganicLead({ id: 9, origem: 'valor-da-linha-bruta', raw_table: 'valor-da-linha-bruta' });
+    expect(lead.origem).toBe('organico');
+    expect(lead.raw_table).toBe('lead_organico');
+  });
 });
 
 describe('mapGoogleMetric', () => {
@@ -54,5 +66,11 @@ describe('mapGoogleMetric', () => {
   it('aceita valores com virgula decimal (formato brasileiro)', () => {
     const metric = mapGoogleMetric({ valor_usado: '123,45' });
     expect(metric.spend).toBeCloseTo(123.45);
+  });
+
+  it('nao deixa a linha bruta sobrescrever os campos calculados (item 2.9)', () => {
+    const metric = mapGoogleMetric({ platform: 'valor-da-linha-bruta', raw_table: 'valor-da-linha-bruta' });
+    expect(metric.platform).toBe('google');
+    expect(metric.raw_table).toBe('metricas_google_ads');
   });
 });
