@@ -305,7 +305,7 @@ async function findAcquisitionChannels(db, range) {
   ];
 }
 
-function classifyChannel(origem, origemDetalhe, raw) {
+export function classifyChannel(origem, origemDetalhe, raw) {
   const text = [
     origem,
     origemDetalhe,
@@ -380,7 +380,7 @@ function mapLeadRow(row) {
   return { ...row, responded: Boolean(row.responded) };
 }
 
-function normalizeLead(payload) {
+export function normalizeLead(payload) {
   const rawPhone = String(payload.telefone || payload.phone || payload.whatsapp || payload.phone_number || payload.contactPhone || payload.wa_id || '').trim();
   const phone = rawPhone.replace(/\D/g, '');
   const telefone = phone ? (phone.length === 11 && !phone.startsWith('55') ? `55${phone}` : phone) : rawPhone;
@@ -416,7 +416,7 @@ function normalizeExternalId(value) {
   const text = String(value || '').trim();
   return text || null;
 }
-function normalizeMetric(payload) {
+export function normalizeMetric(payload) {
   const impressions = Number(payload.impressions || payload.impressoes || 0);
   const clicks = Number(payload.clicks || payload.cliques || payload.clique_no_link || 0);
   const reach = Number(payload.reach || payload.alcance || 0);

@@ -156,7 +156,7 @@ async function syncSupabaseMetrics(env, { startDate, endDate }) {
   return { synced: totalSaved, fetched: totalFetched, tables: summary };
 }
 
-function mapGoogleMetric(row) {
+export function mapGoogleMetric(row) {
   const impressions = toNumber(row.impressoes || row.impressions);
   const reach = toNumber(row.alcance || row.reach);
   const clicks = toNumber(row.cliques || row.clicks);
@@ -202,7 +202,7 @@ function toNumber(value) {
   if (typeof value === 'number') return value;
   return Number(String(value).replace(',', '.')) || 0;
 }
-function mapMetaLead(row) {
+export function mapMetaLead(row) {
   return {
     external_id: `supabase:lead_meta_ads:${row.id}`,
     origem: 'meta',
@@ -224,7 +224,7 @@ function mapMetaLead(row) {
   };
 }
 
-function mapGoogleLead(row) {
+export function mapGoogleLead(row) {
   const location = [row.cidade, row.estado].filter(Boolean).join(' / ');
   const campaign = cleanUtm(row.utm_campaing || row.utm_campaign);
   const objective = cleanUtm(row.utm_source);
@@ -258,7 +258,7 @@ function cleanUtm(value) {
   return text;
 }
 
-function mapOrganicLead(row) {
+export function mapOrganicLead(row) {
   return {
     external_id: `supabase:lead_organico:${row.id}`,
     origem: 'organico',
