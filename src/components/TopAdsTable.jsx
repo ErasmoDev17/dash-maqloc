@@ -1,6 +1,7 @@
+import { memo } from 'react';
 import { formatCurrency, formatNumber, formatPercent, formatRatio } from '../utils/formatters.js';
 
-export function TopAdsTable({ title, platform, rows }) {
+function TopAdsTableComponent({ title, platform, rows }) {
   const isGoogle = platform === 'google';
   const cols = isGoogle
     ? ['Campanha', 'Objetivo de Campanha', 'Grupo de Anuncio', 'Anuncio', 'Palavra-Chave', 'Conversas']
@@ -66,3 +67,5 @@ export function TopAdsTable({ title, platform, rows }) {
     </section>
   );
 }
+
+export const TopAdsTable = memo(TopAdsTableComponent);

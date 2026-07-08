@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   Bar,
   BarChart,
@@ -42,7 +43,7 @@ const tooltipStyle = {
 
 const channelKeys = ['meta', 'google', 'site', 'instagram', 'whatsapp'];
 
-export function AcquisitionCharts({ monthly = [], channels = [] }) {
+function AcquisitionChartsComponent({ monthly = [], channels = [] }) {
   const total = channels.reduce((sum, item) => sum + Number(item.value || 0), 0);
 
   return (
@@ -70,7 +71,7 @@ export function AcquisitionCharts({ monthly = [], channels = [] }) {
               />
               <Legend iconType="circle" formatter={(value) => channelLabels[value] || value} />
               {channelKeys.map((key) => (
-                <Bar key={key} dataKey={key} fill={channelColors[key]} radius={[6, 6, 0, 0]} barSize={10} maxBarSize={28} />
+                <Bar key={key} dataKey={key} fill={channelColors[key]} radius={[6, 6, 0, 0]} barSize={10} maxBarSize={28} isAnimationActive={false} />
               ))}
             </BarChart>
           </ResponsiveContainer>
@@ -87,7 +88,7 @@ export function AcquisitionCharts({ monthly = [], channels = [] }) {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Tooltip contentStyle={tooltipStyle} formatter={(value) => [formatNumber(value), 'Leads']} />
-                <Pie data={channels} dataKey="value" nameKey="label" innerRadius={50} outerRadius={72} paddingAngle={3} stroke="none">
+                <Pie data={channels} dataKey="value" nameKey="label" innerRadius={50} outerRadius={72} paddingAngle={3} stroke="none" isAnimationActive={false}>
                   {channels.map((entry) => <Cell key={entry.key} fill={entry.color} />)}
                 </Pie>
               </PieChart>
@@ -115,5 +116,5 @@ export function AcquisitionCharts({ monthly = [], channels = [] }) {
   );
 }
 
-
+export const AcquisitionCharts = memo(AcquisitionChartsComponent);
 

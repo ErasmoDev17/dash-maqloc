@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid,
   Legend, ResponsiveContainer, Tooltip, XAxis, YAxis
@@ -15,7 +16,7 @@ const tooltipStyle = {
 const cardCls = 'rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-4 transition-colors hover:bg-[var(--color-bg-elevated)]';
 const cardStyle = { boxShadow: 'var(--shadow-card)' };
 
-export function DashboardCharts({ evolution, funnel }) {
+function DashboardChartsComponent({ evolution, funnel }) {
   return (
     <div className="grid gap-4 xl:grid-cols-[1.45fr_0.95fr]">
       <section className={cardCls} style={cardStyle}>
@@ -44,9 +45,9 @@ export function DashboardCharts({ evolution, funnel }) {
                 if (n === 'roas') return [formatRatio(v), 'ROAS'];
                 return [formatNumber(v), 'Conversas'];
               }} />
-              <Area type="monotone" dataKey="cpa"       stroke="#F5A623" fill="url(#fillCpa)"       strokeWidth={1.8} dot={false} />
-              <Area type="monotone" dataKey="roas"      stroke="#00BFA5" fill="transparent"          strokeWidth={1.8} strokeDasharray="4 2" dot={false} />
-              <Area type="monotone" dataKey="conversas" stroke="#F97316" fill="url(#fillConversas)"  strokeWidth={1.8} dot={false} />
+              <Area type="monotone" dataKey="cpa"       stroke="#F5A623" fill="url(#fillCpa)"       strokeWidth={1.8} dot={false} isAnimationActive={false} />
+              <Area type="monotone" dataKey="roas"      stroke="#00BFA5" fill="transparent"          strokeWidth={1.8} strokeDasharray="4 2" dot={false} isAnimationActive={false} />
+              <Area type="monotone" dataKey="conversas" stroke="#F97316" fill="url(#fillConversas)"  strokeWidth={1.8} dot={false} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -77,8 +78,8 @@ export function DashboardCharts({ evolution, funnel }) {
                 wrapperStyle={{ fontSize: 11, color: 'var(--color-text-muted)' }}
                 formatter={(value) => (value === 'meta' ? 'Meta Ads' : 'Google Ads')}
               />
-              <Bar dataKey="meta" name="meta" fill="#F97316" radius={[0, 6, 6, 0]} barSize={14} />
-              <Bar dataKey="google" name="google" fill="#4285F4" radius={[0, 6, 6, 0]} barSize={14} />
+              <Bar dataKey="meta" name="meta" fill="#F97316" radius={[0, 6, 6, 0]} barSize={14} isAnimationActive={false} />
+              <Bar dataKey="google" name="google" fill="#4285F4" radius={[0, 6, 6, 0]} barSize={14} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -86,5 +87,7 @@ export function DashboardCharts({ evolution, funnel }) {
     </div>
   );
 }
+
+export const DashboardCharts = memo(DashboardChartsComponent);
 
 

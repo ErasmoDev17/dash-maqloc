@@ -20,7 +20,7 @@ export async function getDashboard(db, filters) {
   ]);
 
   return {
-    updatedAt: new Date().toISOString(),
+    updatedAt: latestUpdatedAt(metrics, leads),
     filters: { ...filters, ...range },
     setupWarnings: [],
     summary: calculateSummary(metrics, leads),
@@ -36,6 +36,11 @@ export async function getDashboard(db, filters) {
     organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25),
     leads: leads.slice(0, 100)
   };
+}
+
+function latestUpdatedAt(metrics, leads) {
+  const latest = [...metrics, ...leads].reduce((max, row) => (row.updated_at > max ? row.updated_at : max), '');
+  return latest || new Date().toISOString();
 }
 
 export async function getRecentLeads(db) {

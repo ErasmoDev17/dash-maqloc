@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { safeExternalUrl } from '../utils/url.js';
 
@@ -12,7 +12,7 @@ const statusClass = {
   convertido:  'bg-[rgba(0,191,165,0.14)] text-[#00876E]'
 };
 
-export function LeadsTable({ title, description, rows }) {
+function LeadsTableComponent({ title, description, rows }) {
   const [currentPage, setCurrentPage] = useState(1);
   const safeRows = useMemo(() => rows || [], [rows]);
   const totalPages = Math.max(1, Math.ceil(safeRows.length / PAGE_SIZE));
@@ -81,6 +81,8 @@ export function LeadsTable({ title, description, rows }) {
     </section>
   );
 }
+
+export const LeadsTable = memo(LeadsTableComponent);
 
 function Pagination({ total, currentPage, totalPages, onPage }) {
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1)

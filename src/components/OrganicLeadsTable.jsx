@@ -1,4 +1,6 @@
-export function OrganicLeadsTable({ rows }) {
+import { memo } from 'react';
+
+function OrganicLeadsTableComponent({ rows }) {
   return (
     <section
       className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] transition-colors"
@@ -37,3 +39,5 @@ export function OrganicLeadsTable({ rows }) {
     </section>
   );
 }
+
+export const OrganicLeadsTable = memo(OrganicLeadsTableComponent);

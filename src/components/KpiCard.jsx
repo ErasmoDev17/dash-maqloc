@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 const toneMap = {
   blue:   { color: '#F97316', track: 'rgba(249,115,22,0.12)' },
   green:  { color: '#22C55E', track: 'rgba(34,197,94,0.12)' },
@@ -26,7 +28,7 @@ function DonutRing({ color, track, pct = 0.72 }) {
   );
 }
 
-export function KpiCard({ label, value, detail, tone }) {
+function KpiCardComponent({ label, value, detail, tone }) {
   const { color, track } = toneMap[tone] || toneMap.blue;
 
   return (
@@ -43,3 +45,5 @@ export function KpiCard({ label, value, detail, tone }) {
     </article>
   );
 }
+
+export const KpiCard = memo(KpiCardComponent);

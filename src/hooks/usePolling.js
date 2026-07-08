@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function usePolling(fetchFn, { enabled = true, intervalMs, deps = [] }) {
+export function usePolling(fetchFn, { enabled = true, intervalMs, deps = [], isSameData }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const fetchRef = useRef(fetchFn);
   fetchRef.current = fetchFn;
+  const isSameDataRef = useRef(isSameData);
+  isSameDataRef.current = isSameData;
+  const lastDataRef = useRef(null);
 
   useEffect(() => {
     if (!enabled) return undefined;
     let active = true;
     let inFlight = false;
     let controller = null;
+    lastDataRef.current = null;
 
     async function load() {
       if (inFlight) return;
@@ -21,7 +25,13 @@ export function usePolling(fetchFn, { enabled = true, intervalMs, deps = [] }) {
         setLoading(true);
         setError('');
         const result = await fetchRef.current(controller.signal);
-        if (active) setData(result);
+        if (active) {
+          const unchanged = isSameDataRef.current?.(lastDataRef.current, result);
+          if (!unchanged) {
+            lastDataRef.current = result;
+            setData(result);
+          }
+        }
       } catch (err) {
         if (active && err.name !== 'AbortError') setError(err.message);
       } finally {

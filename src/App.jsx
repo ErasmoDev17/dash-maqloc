@@ -67,7 +67,12 @@ export default function App() {
 
   const dashboard = usePolling(
     (signal) => getDashboard(params, signal),
-    { enabled: activeView !== 'crm', intervalMs: 7000, deps: [activeView, params, refreshKey] }
+    {
+      enabled: activeView !== 'crm',
+      intervalMs: 7000,
+      deps: [activeView, params, refreshKey],
+      isSameData: (prev, next) => prev?.updatedAt === next?.updatedAt
+    }
   );
 
   const crm = usePolling(
@@ -117,28 +122,29 @@ export default function App() {
       setSyncingSupabase(false);
     }
   }
-  const summary = data?.summary || {};
+  const summary = useMemo(() => data?.summary || {}, [data]);
   const platformShortLabel = activeView === 'google' ? 'Google' : 'Meta';
   const platformFullLabel = activeView === 'google' ? 'Google Ads' : 'Meta Ads';
-  const trafficKpis = [
+  const trafficKpis = useMemo(() => [
     { label: 'CTR',        value: formatPercent(summary.ctr),        detail: 'Cliques / impressoes', tone: 'blue'   },
     { label: 'CPC',        value: formatCurrency(summary.cpc),       detail: 'Custo por clique',     tone: 'yellow' },
     { label: 'CPM',        value: formatCurrency(summary.cpm),       detail: 'Custo por mil',        tone: 'red'    },
     { label: 'Alcance',    value: formatNumber(summary.reach),       detail: 'Pessoas alcancadas',   tone: 'green'  },
     { label: 'Frequencia', value: `${formatRatio(summary.frequency)}x`, detail: 'Impressoes / alcance', tone: 'blue' }
-  ];
-  const leadKpis = [
+  ], [summary]);
+  const leadKpis = useMemo(() => [
     { label: 'Conversas Iniciadas', value: formatNumber(summary.metaConversations), detail: `Eventos ${platformFullLabel}`, tone: 'green'  },
     { label: `Leads ${platformShortLabel}`, value: formatNumber(summary.metaLeads), detail: `Leads atribuidos ${platformShortLabel}`, tone: 'blue'   },
     { label: 'Leads Chatwoot',      value: formatNumber(summary.leadsChatwoot),     detail: 'Contatos reais',        tone: 'yellow' },
     { label: 'CPL',                 value: formatCurrency(summary.cpl),             detail: 'Custo por lead',        tone: 'red'    }
-  ];
-  const financialKpis = [
+  ], [summary, platformShortLabel, platformFullLabel]);
+  const financialKpis = useMemo(() => [
     { label: 'Valor Usado', value: formatCurrency(summary.spend),    detail: 'Total gasto em anuncios', tone: 'red'    },
     { label: 'Receita',     value: formatCurrency(summary.revenue),  detail: 'Valor atribuido/CRM',      tone: 'green'  },
     { label: `ROAS ${platformShortLabel}`, value: formatRatio(summary.roasMeta), detail: `Retorno atribuido ${platformShortLabel}`, tone: 'blue'   },
     { label: 'ROAS Real',   value: formatRatio(summary.roasReal),    detail: 'Receita / valor usado',    tone: 'yellow' }
-  ];  const inputCls = 'h-10 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] px-3 text-sm text-[var(--color-text-primary)] shadow-sm outline-none transition focus:border-[#F97316]/60 focus:ring-2 focus:ring-[#F97316]/10 sm:min-w-32';
+  ], [summary, platformShortLabel]);
+  const inputCls = 'h-10 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] px-3 text-sm text-[var(--color-text-primary)] shadow-sm outline-none transition focus:border-[#F97316]/60 focus:ring-2 focus:ring-[#F97316]/10 sm:min-w-32';
   const iconBtnCls = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] text-[var(--color-text-muted)] transition hover:border-[#F97316]/40 hover:text-[#F97316]';
   const primaryBtnCls = 'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#F97316] bg-[#F97316] px-3 text-sm font-semibold text-[#0D0D0F] shadow-sm transition hover:bg-[#FB923C] disabled:cursor-not-allowed disabled:opacity-60';
 

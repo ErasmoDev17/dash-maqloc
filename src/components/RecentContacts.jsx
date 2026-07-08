@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { safeExternalUrl } from '../utils/url.js';
 
@@ -9,7 +10,7 @@ const statusClass = {
   convertido: 'bg-[rgba(0,191,165,0.14)] text-[#00876E]'
 };
 
-export function RecentContacts({ rows }) {
+function RecentContactsComponent({ rows }) {
   return (
     <section
       className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] transition-colors"
@@ -53,6 +54,8 @@ export function RecentContacts({ rows }) {
     </section>
   );
 }
+
+export const RecentContacts = memo(RecentContactsComponent);
 
 function originLabel(v) {
   if (v === 'meta') return 'Meta Ads';
