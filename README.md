@@ -13,7 +13,6 @@ Dashboard React para campanhas e leads do WhatsApp, publicado como uma aplicaÃ�
 src/                       Frontend React + Tailwind
 worker/src/                API Cloudflare Worker
 worker/migrations/         Schema versionado do D1
-server/                    API Node anterior para desenvolvimento legado
 n8n/                       Workflow e integraÃ§Ãµes
 wrangler.jsonc             ConfiguraÃ§Ã£o do Worker e binding D1
 ```
@@ -278,9 +277,6 @@ O dashboard exibe nomes e telefones. Antes de popular dados reais no D1:
 - Configure Service Token para automaÃ§Ãµes do n8n.
 - Mantenha `CHATWOOT_API_ACCESS_TOKEN`, `INGEST_API_TOKEN`, `META_ACCESS_TOKEN` e `META_SYNC_TOKEN` somente como secrets.
 
-## ObservaÃ§Ã£o
-
-A integraÃ§Ã£o antiga com Supabase permanece na pasta `server/` apenas para referÃªncia/compatibilidade local. Em produÃ§Ã£o na Cloudflare, o frontend consulta o Worker e os dados ficam no D1.
 ## Sincronização de Leads do Supabase
 
 O Worker pode importar leads das tabelas `lead_meta_ads`, `lead_google_ads` e `lead_organico` do Supabase para a tabela `leads` do D1.
