@@ -1,6 +1,7 @@
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
 import { fetchWithRetry } from './fetchWithRetry.js';
 import { getActionValue, httpError, toNumber } from './utils.js';
+import { META_CONVERSATION_ACTION_TYPES, META_LEAD_ACTION_TYPES, META_REVENUE_ACTION_TYPES } from './constants.js';
 
 const DEFAULT_META_API_VERSION = 'v23.0';
 const DEFAULT_PAGE_LIMIT = 500;
@@ -32,19 +33,8 @@ const INSIGHT_FIELDS = [
   'website_purchase_roas'
 ];
 
-const CONVERSATION_ACTION_TYPES = [
-  'lead',
-  'onsite_conversion.lead_grouped',
-  'onsite_conversion.messaging_conversation_started_7d',
-  'onsite_conversion.messaging_first_reply',
-  'messaging_conversation_started_7d'
-];
-
-const REVENUE_ACTION_TYPES = [
-  'purchase',
-  'offsite_conversion.fb_pixel_purchase',
-  'omni_purchase'
-];
+const CONVERSATION_ACTION_TYPES = [...META_LEAD_ACTION_TYPES, ...META_CONVERSATION_ACTION_TYPES];
+const REVENUE_ACTION_TYPES = META_REVENUE_ACTION_TYPES;
 
 export async function fetchMetaAdMetrics(env, options = {}) {
   const config = getMetaConfig(env);

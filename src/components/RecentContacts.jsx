@@ -1,14 +1,7 @@
 import { memo } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { safeExternalUrl } from '../utils/url.js';
-
-const statusClass = {
-  novo:       'bg-[rgba(91,53,181,0.10)] text-[#F97316]',
-  atendido:   'bg-[rgba(74,144,217,0.10)] text-[#4A90D9]',
-  qualificado:'bg-[rgba(245,166,35,0.14)] text-[#B7780A]',
-  agendado:   'bg-[rgba(0,191,165,0.10)] text-[#00BFA5]',
-  convertido: 'bg-[rgba(0,191,165,0.14)] text-[#00876E]'
-};
+import { LEAD_STATUS_CLASSES } from '../../shared/constants.js';
 
 function RecentContactsComponent({ rows }) {
   return (
@@ -28,7 +21,7 @@ function RecentContactsComponent({ rows }) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-[13px] font-medium text-[var(--color-text-primary)]">{lead.nome || 'Sem nome'}</strong>
-                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusClass[lead.status] || statusClass.novo}`}>
+                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${LEAD_STATUS_CLASSES[lead.status] || LEAD_STATUS_CLASSES.novo}`}>
                   {lead.status || 'novo'}
                 </span>
               </div>

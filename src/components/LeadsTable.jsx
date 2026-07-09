@@ -1,16 +1,9 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { safeExternalUrl } from '../utils/url.js';
+import { LEAD_STATUS_CLASSES } from '../../shared/constants.js';
 
 const PAGE_SIZE = 25;
-
-const statusClass = {
-  novo:        'bg-[rgba(91,53,181,0.10)] text-[#F97316]',
-  atendido:    'bg-[rgba(74,144,217,0.10)] text-[#4A90D9]',
-  qualificado: 'bg-[rgba(245,166,35,0.14)] text-[#B7780A]',
-  agendado:    'bg-[rgba(0,191,165,0.10)] text-[#00BFA5]',
-  convertido:  'bg-[rgba(0,191,165,0.14)] text-[#00876E]'
-};
 
 function LeadsTableComponent({ title, description, rows }) {
   const [currentPage, setCurrentPage] = useState(1);
@@ -59,7 +52,7 @@ function LeadsTableComponent({ title, description, rows }) {
                   <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{originLabel(lead.origem)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatDate(lead.created_at)}</td>
                   <td className="px-5 py-3">
-                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${statusClass[status] || statusClass.novo}`}>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${LEAD_STATUS_CLASSES[status] || LEAD_STATUS_CLASSES.novo}`}>
                       {status}
                     </span>
                   </td>

@@ -13,22 +13,7 @@ import {
   YAxis
 } from 'recharts';
 import { formatNumber } from '../utils/formatters.js';
-
-const channelColors = {
-  meta: '#F97316',
-  google: '#4285F4',
-  site: '#00BFA5',
-  instagram: '#E040A0',
-  whatsapp: '#25D366'
-};
-
-const channelLabels = {
-  meta: 'Meta Ads',
-  google: 'Google Ads',
-  site: 'Site',
-  instagram: 'Instagram',
-  whatsapp: 'WhatsApp'
-};
+import { CHANNEL_COLORS, CHANNEL_LABELS } from '../../shared/constants.js';
 
 const cardCls = 'rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-4 transition-colors hover:bg-[var(--color-bg-elevated)]';
 const cardStyle = { boxShadow: 'var(--shadow-card)' };
@@ -41,7 +26,7 @@ const tooltipStyle = {
   boxShadow: '0 8px 32px rgba(0,0,0,0.45)'
 };
 
-const channelKeys = ['meta', 'google', 'site', 'instagram', 'whatsapp'];
+const channelKeys = Object.keys(CHANNEL_COLORS);
 
 function AcquisitionChartsComponent({ monthly = [], channels = [] }) {
   const total = channels.reduce((sum, item) => sum + Number(item.value || 0), 0);
@@ -67,11 +52,11 @@ function AcquisitionChartsComponent({ monthly = [], channels = [] }) {
               <Tooltip
                 cursor={{ fill: 'rgba(249,115,22,0.08)' }}
                 contentStyle={tooltipStyle}
-                formatter={(value, name) => [formatNumber(value), channelLabels[name] || name]}
+                formatter={(value, name) => [formatNumber(value), CHANNEL_LABELS[name] || name]}
               />
-              <Legend iconType="circle" formatter={(value) => channelLabels[value] || value} />
+              <Legend iconType="circle" formatter={(value) => CHANNEL_LABELS[value] || value} />
               {channelKeys.map((key) => (
-                <Bar key={key} dataKey={key} fill={channelColors[key]} radius={[6, 6, 0, 0]} barSize={10} maxBarSize={28} isAnimationActive={false} />
+                <Bar key={key} dataKey={key} fill={CHANNEL_COLORS[key]} radius={[6, 6, 0, 0]} barSize={10} maxBarSize={28} isAnimationActive={false} />
               ))}
             </BarChart>
           </ResponsiveContainer>

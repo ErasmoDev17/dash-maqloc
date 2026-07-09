@@ -9,6 +9,8 @@ import {
   META_LEAD_ACTION_TYPES
 } from './metrics.js';
 import { httpError, toNumber } from './utils.js';
+import { LEAD_STATUSES, normalizePhoneBR } from './constants.js';
+import { CHANNEL_COLORS, CHANNEL_LABELS } from '../../shared/constants.js';
 
 export async function getDashboard(db, filters) {
   const range = getDateRange(filters);
@@ -95,8 +97,7 @@ export async function getMetaSyncLogs(db, limit = 25) {
 }
 
 export async function updateLeadStatus(db, id, status) {
-  const validStatuses = ['novo', 'atendido', 'qualificado', 'agendado', 'convertido', 'perdido'];
-  if (!validStatuses.includes(status)) {
+  if (!LEAD_STATUSES.includes(status)) {
     throw httpError(400, 'Status invalido.');
   }
 
@@ -302,13 +303,12 @@ async function findAcquisitionChannels(db, range) {
     if (channel in totals) totals[channel] += Number(row.total || 0);
   }
 
-  return [
-    { key: 'meta', label: 'Meta Ads', value: totals.meta, color: '#5B35B5' },
-    { key: 'google', label: 'Google Ads', value: totals.google, color: '#4285F4' },
-    { key: 'site', label: 'Site', value: totals.site, color: '#00BFA5' },
-    { key: 'instagram', label: 'Instagram', value: totals.instagram, color: '#E040A0' },
-    { key: 'whatsapp', label: 'WhatsApp', value: totals.whatsapp, color: '#25D366' }
-  ];
+  return Object.keys(totals).map((key) => ({
+    key,
+    label: CHANNEL_LABELS[key],
+    value: totals[key],
+    color: CHANNEL_COLORS[key]
+  }));
 }
 
 export function classifyChannel(origem, origemDetalhe, raw) {
@@ -401,8 +401,7 @@ export function mapLeadRow(row) {
 
 export function normalizeLead(payload) {
   const rawPhone = String(payload.telefone || payload.phone || payload.whatsapp || payload.phone_number || payload.contactPhone || payload.wa_id || '').trim();
-  const phone = rawPhone.replace(/\D/g, '');
-  const telefone = phone ? (phone.length === 11 && !phone.startsWith('55') ? `55${phone}` : phone) : rawPhone;
+  const telefone = normalizePhoneBR(rawPhone);
   const origem = normalizePlatform(payload.origem || payload.source || payload.utm_source || 'organico');
 
   return {

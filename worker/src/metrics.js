@@ -1,18 +1,8 @@
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
 import { getActionValue, toNumber } from './utils.js';
+import { META_CONVERSATION_ACTION_TYPES, META_LEAD_ACTION_TYPES } from './constants.js';
 
-export { getActionValue };
-
-export const META_CONVERSATION_ACTION_TYPES = [
-  'onsite_conversion.messaging_conversation_started_7d',
-  'onsite_conversion.messaging_first_reply',
-  'messaging_conversation_started_7d'
-];
-
-export const META_LEAD_ACTION_TYPES = [
-  'lead',
-  'onsite_conversion.lead_grouped'
-];
+export { getActionValue, META_CONVERSATION_ACTION_TYPES, META_LEAD_ACTION_TYPES };
 
 export function getDateRange({ period, startDate, endDate }) {
   const end = todayDateOnly();
