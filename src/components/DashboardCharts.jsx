@@ -16,7 +16,7 @@ const tooltipStyle = {
 const cardCls = 'rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-4 transition-colors hover:bg-[var(--color-bg-elevated)]';
 const cardStyle = { boxShadow: 'var(--shadow-card)' };
 
-const FUNNEL_COLORS = ['#F97316', '#E040A0', '#4285F4', '#5B35B5', '#F59E0B'];
+const FUNNEL_COLORS = ['#F97316', '#E040A0', '#4285F4', '#5B35B5', '#25D366'];
 const FUNNEL_MIN_WIDTH_PCT = 30;
 const FUNNEL_VIEW_WIDTH = 400;
 const FUNNEL_VIEW_HEIGHT = 220;

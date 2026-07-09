@@ -11,7 +11,7 @@ export const CHANNEL_LABELS = {
   google: 'Google Ads',
   site: 'Site',
   instagram: 'Instagram',
-  whatsapp: 'WhatsApp'
+  whatsapp: 'Orgânico'
 };
 
 export const LEAD_STATUS_CLASSES = {
