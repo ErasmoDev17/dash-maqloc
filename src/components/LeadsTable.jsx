@@ -1,7 +1,10 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { safeExternalUrl } from '../utils/url.js';
 import { LEAD_STATUS_CLASSES } from '../../shared/constants.js';
+import { TableCard } from './TableCard.jsx';
+import { StatusBadge } from './StatusBadge.jsx';
+import { Pagination } from './Pagination.jsx';
 
 const PAGE_SIZE = 25;
 
@@ -14,14 +17,7 @@ function LeadsTableComponent({ title, description, rows }) {
   useEffect(() => { setCurrentPage(1); }, [safeRows.length, title]);
 
   return (
-    <section
-      className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] transition-colors"
-      style={{ boxShadow: 'var(--shadow-card)' }}
-    >
-      <div className="border-b border-[var(--color-border)] px-5 py-4 border-[var(--color-border-strong)]">
-        <h3 className="text-[15px] font-medium text-[var(--color-text-primary)]">{title}</h3>
-        <p className="text-[13px] text-[var(--color-text-muted)]">{description}</p>
-      </div>
+    <TableCard title={title} description={description}>
       <div className="overflow-x-auto">
         <table className="min-w-full text-left">
           <thead>
@@ -52,9 +48,7 @@ function LeadsTableComponent({ title, description, rows }) {
                   <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{originLabel(lead.origem)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatDate(lead.created_at)}</td>
                   <td className="px-5 py-3">
-                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${LEAD_STATUS_CLASSES[status] || LEAD_STATUS_CLASSES.novo}`}>
-                      {status}
-                    </span>
+                    <StatusBadge className={LEAD_STATUS_CLASSES[status] || LEAD_STATUS_CLASSES.novo}>{status}</StatusBadge>
                   </td>
                   <td className="px-5 py-3">
                     {url
@@ -69,67 +63,13 @@ function LeadsTableComponent({ title, description, rows }) {
       </div>
 
       {totalPages > 1 && (
-        <Pagination total={safeRows.length} currentPage={currentPage} totalPages={totalPages} onPage={setCurrentPage} />
+        <Pagination total={safeRows.length} currentPage={currentPage} totalPages={totalPages} pageSize={PAGE_SIZE} label="leads" onPage={setCurrentPage} />
       )}
-    </section>
+    </TableCard>
   );
 }
 
 export const LeadsTable = memo(LeadsTableComponent);
-
-function Pagination({ total, currentPage, totalPages, onPage }) {
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1)
-    .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
-    .reduce((acc, p, idx, arr) => {
-      if (idx > 0 && p - arr[idx - 1] > 1) acc.push('...');
-      acc.push(p);
-      return acc;
-    }, []);
-
-  return (
-    <div className="flex items-center justify-between border-t border-[var(--color-border)] px-5 py-3 border-[var(--color-border-strong)]">
-      <p className="text-[12px] text-[#9CA3AF]">
-        {((currentPage - 1) * PAGE_SIZE) + 1}-{Math.min(currentPage * PAGE_SIZE, total)} de {total} leads
-      </p>
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onPage((p) => Math.max(1, p - 1))}
-          disabled={currentPage === 1}
-          className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[#6B7280] transition hover:border-[#FB923C] hover:text-[#F97316] disabled:opacity-40 border-[var(--color-border-strong)] text-[var(--color-text-muted)]"
-        >
-          <ChevronLeft size={14} />
-        </button>
-        {pages.map((item, idx) =>
-          item === '...' ? (
-            <span key={`ellipsis-${idx}`} className="px-1 text-[12px] text-[#9CA3AF]">...</span>
-          ) : (
-            <button
-              key={item}
-              type="button"
-              onClick={() => onPage(item)}
-              className={`grid h-8 w-8 place-items-center rounded-lg border text-[12px] font-medium transition ${
-                currentPage === item
-                  ? 'border-[#F97316] bg-[#F97316] text-white'
-                  : 'border-[#E5E7EB] text-[#6B7280] hover:border-[#FB923C] hover:text-[#F97316] border-[var(--color-border-strong)] text-[var(--color-text-muted)]'
-              }`}
-            >
-              {item}
-            </button>
-          )
-        )}
-        <button
-          type="button"
-          onClick={() => onPage((p) => Math.min(totalPages, p + 1))}
-          disabled={currentPage === totalPages}
-          className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[#6B7280] transition hover:border-[#FB923C] hover:text-[#F97316] disabled:opacity-40 border-[var(--color-border-strong)] text-[var(--color-text-muted)]"
-        >
-          <ChevronRight size={14} />
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function leadName(lead) {
   const name = String(lead.nome || '').trim();

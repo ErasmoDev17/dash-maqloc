@@ -260,7 +260,7 @@ export function mapOrganicLead(row) {
     ...row,
     external_id: `supabase:lead_organico:${row.id}`,
     origem: 'organico',
-    origem_detalhe: row.conversionSouce || row.souceApp || row.souce || 'WhatsApp orgânico',
+    origem_detalhe: row.conversionSouce || row.souceApp || row.souce || 'WhatsApp organico',
     nome: row.nome,
     telefone: row.telefone,
     created_at: row.created_at || row.data,

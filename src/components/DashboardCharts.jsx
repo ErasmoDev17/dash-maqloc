@@ -69,7 +69,7 @@ function DashboardChartsComponent({ evolution, funnel }) {
                 contentStyle={tooltipStyle}
                 formatter={(value, name, item) => {
                   const label = name === 'meta' ? 'Meta Ads' : 'Google Ads';
-                  if (item?.payload?.stage === 'Frequancia') return [formatRatio(value), label];
+                  if (item?.payload?.stage === 'Frequencia') return [formatRatio(value), label];
                   return [formatNumber(value), label];
                 }}
               />

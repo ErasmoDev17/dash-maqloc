@@ -130,7 +130,7 @@ export function buildFunnel(metrics) {
     { stage: 'Alcance', meta: meta.reach, google: google.reach },
     { stage: 'Impressoes', meta: meta.impressions, google: google.impressions },
     { stage: 'Cliques', meta: meta.clicks, google: google.clicks },
-    { stage: 'Frequancia', meta: meta.frequency, google: google.frequency },
+    { stage: 'Frequencia', meta: meta.frequency, google: google.frequency },
     { stage: 'Conversas', meta: meta.conversations, google: google.conversations }
   ];
 }

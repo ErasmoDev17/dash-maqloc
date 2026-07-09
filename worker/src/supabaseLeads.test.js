@@ -45,7 +45,7 @@ describe('mapOrganicLead', () => {
     const lead = mapOrganicLead({ id: 9, nome: 'Beltrano', telefone: '119' });
     expect(lead.external_id).toBe('supabase:lead_organico:9');
     expect(lead.origem).toBe('organico');
-    expect(lead.origem_detalhe).toBe('WhatsApp orgânico');
+    expect(lead.origem_detalhe).toBe('WhatsApp organico');
   });
 
   it('nao deixa a linha bruta sobrescrever os campos calculados (item 2.9)', () => {

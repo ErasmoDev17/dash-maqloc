@@ -1,6 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, Globe2, Instagram, MessageCircle, MessageSquare, Search, Smartphone, Tag, UserRoundCheck } from 'lucide-react';
+import { ExternalLink, Globe2, Instagram, MessageCircle, MessageSquare, Search, Smartphone, Tag, UserRoundCheck } from 'lucide-react';
 import { KpiCard } from './KpiCard.jsx';
+import { TableCard } from './TableCard.jsx';
+import { StatusBadge } from './StatusBadge.jsx';
+import { Pagination } from './Pagination.jsx';
 import { formatNumber } from '../utils/formatters.js';
 import { safeExternalUrl } from '../utils/url.js';
 import { dateOnlyDaysAgo, endOfDayInstant, startOfDayInstant, todayDateOnly } from '../../shared/date.js';
@@ -157,28 +160,27 @@ function CrmMenu({ inboxes, selectedInboxId, onSelectInbox }) {
 }
 
 function ConversationsTable({ conversations, total, currentPage, totalPages, onPage, title, search, onSearch }) {
-  return (
-    <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] transition-colors" style={{ boxShadow: 'var(--shadow-card)' }}>
-      <div className="flex flex-col gap-3 border-b border-[var(--color-border)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex items-center gap-3">
-          <MessageSquare size={18} className="text-[#F97316]" />
-          <div>
-            <h3 className="text-[15px] font-medium text-[var(--color-text-primary)]">{title}</h3>
-            <p className="text-[13px] text-[var(--color-text-muted)]">Atendimentos no Chatwoot</p>
-          </div>
-        </div>
-        <div className="relative w-full sm:w-72">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)]" />
-          <input
-            type="text"
-            placeholder="Buscar contato, agente, etiqueta..."
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-            className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] py-2 pl-9 pr-3 text-[13px] text-[var(--color-text-primary)] placeholder-[var(--color-text-faint)] outline-none transition focus:border-[#F97316]/50 focus:ring-2 focus:ring-[#F97316]/10"
-          />
-        </div>
-      </div>
+  const searchInput = (
+    <div className="relative w-full sm:w-72">
+      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)]" />
+      <input
+        type="text"
+        placeholder="Buscar contato, agente, etiqueta..."
+        value={search}
+        onChange={(e) => onSearch(e.target.value)}
+        className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] py-2 pl-9 pr-3 text-[13px] text-[var(--color-text-primary)] placeholder-[var(--color-text-faint)] outline-none transition focus:border-[#F97316]/50 focus:ring-2 focus:ring-[#F97316]/10"
+      />
+    </div>
+  );
 
+  return (
+    <TableCard
+      title={title}
+      description="Atendimentos no Chatwoot"
+      icon={<MessageSquare size={18} className="text-[#F97316]" />}
+      headerExtra={searchInput}
+      stackOnMobile
+    >
       <div className="overflow-x-auto">
         <table className="min-w-full text-left">
           <thead>
@@ -217,7 +219,7 @@ function ConversationsTable({ conversations, total, currentPage, totalPages, onP
                   ) : <span className="text-[var(--color-text-faint)]">-</span>}
                 </td>
                 <td className="px-5 py-3">
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${statusBadge(c.status)}`}>{statusLabel(c.status)}</span>
+                  <StatusBadge className={statusBadge(c.status)}>{statusLabel(c.status)}</StatusBadge>
                 </td>
                 <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{c.unreadCount || 0}</td>
                 <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatDate(c.lastActivityAt)}</td>
@@ -235,29 +237,9 @@ function ConversationsTable({ conversations, total, currentPage, totalPages, onP
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-[var(--color-border)] px-5 py-3">
-          <p className="text-[12px] text-[var(--color-text-faint)]">{((currentPage - 1) * 25) + 1}-{Math.min(currentPage * 25, total)} de {total} conversas</p>
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={() => onPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[var(--color-text-muted)] transition hover:border-[#FB923C] hover:text-[#F97316] disabled:opacity-40"><ChevronLeft size={14} /></button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
-              .reduce((acc, p, idx, arr) => {
-                if (idx > 0 && p - arr[idx - 1] > 1) acc.push('...');
-                acc.push(p);
-                return acc;
-              }, [])
-              .map((item, idx) =>
-                item === '...' ? (
-                  <span key={`ellipsis-${idx}`} className="px-1 text-[12px] text-[var(--color-text-faint)]">...</span>
-                ) : (
-                  <button key={item} type="button" onClick={() => onPage(item)} className={`grid h-8 w-8 place-items-center rounded-lg border text-[12px] font-medium transition ${currentPage === item ? 'border-[#F97316] bg-[#F97316] text-[#0D0D0F]' : 'border-[var(--color-border-strong)] text-[var(--color-text-muted)] hover:border-[#FB923C] hover:text-[#F97316]'}`}>{item}</button>
-                )
-              )}
-            <button type="button" onClick={() => onPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[var(--color-text-muted)] transition hover:border-[#FB923C] hover:text-[#F97316] disabled:opacity-40"><ChevronRight size={14} /></button>
-          </div>
-        </div>
+        <Pagination total={total} currentPage={currentPage} totalPages={totalPages} pageSize={25} label="conversas" onPage={onPage} />
       )}
-    </section>
+    </TableCard>
   );
 }
 

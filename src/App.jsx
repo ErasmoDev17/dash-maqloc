@@ -178,7 +178,7 @@ export default function App() {
           })}
         </nav>
 
-        <p className="text-center text-[11px] text-[var(--color-text-faint)]">Maqloc ? 2026</p>
+        <p className="text-center text-[11px] text-[var(--color-text-faint)]">Maqloc © 2026</p>
       </aside>
 
       {/* -- Conteudo principal -- */}

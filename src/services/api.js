@@ -61,7 +61,7 @@ function formatApiError(message, status) {
   }
 
   if (text.includes('Worker exceeded resource limits') || text.includes('1102')) {
-    return 'A sincronização ficou pesada para o Worker. Tente um período menor ou sincronize por partes.';
+    return 'A sincronizacao ficou pesada para o Worker. Tente um periodo menor ou sincronize por partes.';
   }
 
   if (text.startsWith('<!DOCTYPE html') || text.startsWith('<html')) {

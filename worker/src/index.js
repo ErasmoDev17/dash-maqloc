@@ -380,7 +380,7 @@ async function getChatwootConversations(env, filters = {}) {
   ]);
 
   if (openRaw === null) {
-    const error = new Error('Chatwoot nÃ£o respondeu Ã  requisiÃ§Ã£o de conversas.');
+    const error = new Error('Chatwoot nao respondeu a requisicao de conversas.');
     error.status = 502;
     throw error;
   }

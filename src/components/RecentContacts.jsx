@@ -2,17 +2,12 @@ import { memo } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { safeExternalUrl } from '../utils/url.js';
 import { LEAD_STATUS_CLASSES } from '../../shared/constants.js';
+import { TableCard } from './TableCard.jsx';
+import { StatusBadge } from './StatusBadge.jsx';
 
 function RecentContactsComponent({ rows }) {
   return (
-    <section
-      className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] transition-colors"
-      style={{ boxShadow: 'var(--shadow-card)' }}
-    >
-      <div className="border-b border-[var(--color-border)] px-5 py-4 border-[var(--color-border-strong)]">
-        <h3 className="text-[15px] font-medium text-[var(--color-text-primary)]">Contatos Recentes</h3>
-        <p className="text-[13px] text-[var(--color-text-muted)]">Leads capturados via WhatsApp e Chatwoot</p>
-      </div>
+    <TableCard title="Contatos Recentes" description="Leads capturados via WhatsApp e Chatwoot">
       <div className="divide-y divide-[var(--color-divider)]">
         {rows.map((lead) => {
           const url = safeExternalUrl(lead.chatwoot_url);
@@ -21,22 +16,18 @@ function RecentContactsComponent({ rows }) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-[13px] font-medium text-[var(--color-text-primary)]">{lead.nome || 'Sem nome'}</strong>
-                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${LEAD_STATUS_CLASSES[lead.status] || LEAD_STATUS_CLASSES.novo}`}>
-                  {lead.status || 'novo'}
-                </span>
+                <StatusBadge className={LEAD_STATUS_CLASSES[lead.status] || LEAD_STATUS_CLASSES.novo}>{lead.status || 'novo'}</StatusBadge>
               </div>
               <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">{lead.telefone}</p>
               <div className="mt-1.5 flex flex-wrap gap-2 text-[12px] text-[var(--color-text-faint)]">
-                <span>?</span>
-                <span>?</span>
-                <span>?</span>
-                <span>?</span>
-                <span>?</span>
+                <span>{originLabel(lead.origem)}</span>
+                {leadCity(lead) && <span>{leadCity(lead)}</span>}
+                {lead.created_at && <span>{formatDate(lead.created_at)}</span>}
               </div>
             </div>
             {url && (
               <a href={url} target="_blank" rel="noreferrer"
-                className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[#6B7280] transition hover:border-[#FB923C] hover:text-[#F97316] border-[var(--color-border-strong)] text-[var(--color-text-muted)]">
+                className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[var(--color-text-muted)] transition hover:border-[#FB923C] hover:text-[#F97316]">
                 <ExternalLink size={15} />
               </a>
             )}
@@ -44,7 +35,7 @@ function RecentContactsComponent({ rows }) {
           );
         })}
       </div>
-    </section>
+    </TableCard>
   );
 }
 
@@ -54,4 +45,12 @@ function originLabel(v) {
   if (v === 'meta') return 'Meta Ads';
   if (v === 'google') return 'Google Ads';
   return 'Organico';
+}
+
+function leadCity(lead) {
+  return [lead.cidade, lead.estado].filter(Boolean).join(' / ');
+}
+
+function formatDate(v) {
+  return v ? new Date(v).toLocaleString('pt-BR') : '';
 }
