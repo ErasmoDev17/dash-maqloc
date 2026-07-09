@@ -65,7 +65,7 @@ export function calculateSummary(metrics, leads) {
     }
   );
 
-  const leadsChatwoot = leads.length;
+  const leadsChatwoot = new Set(leads.map((lead) => lead.telefone)).size;
   const metaConversations = totals.metaConversations || totals.conversions;
   const metaLeads = totals.metaLeads || totals.conversions;
   const roasMeta = totals.roasSpend

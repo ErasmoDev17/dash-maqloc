@@ -70,13 +70,25 @@ describe('calculateSummary', () => {
     expect(summary.metaLeads).toBe(6);
   });
 
-  it('usa leadsChatwoot (quantidade de leads) como base do CPL quando disponivel', () => {
+  it('usa leadsChatwoot (telefones distintos) como base do CPL quando disponivel', () => {
     const metrics = [{ spend: 100, impressions: 0, clicks: 0, reach: 0, conversions: 0, meta_conversations: 0, meta_leads: 0, revenue: 0, roas: 0 }];
-    const leads = [{ id: 1 }, { id: 2 }];
+    const leads = [{ id: 1, telefone: '5511999999999' }, { id: 2, telefone: '5511988888888' }];
     const summary = calculateSummary(metrics, leads);
 
     expect(summary.leadsChatwoot).toBe(2);
     expect(summary.cpl).toBe(50);
+  });
+
+  it('nao conta o mesmo telefone duas vezes quando o cliente aparece em mais de uma origem (item 4.1)', () => {
+    const metrics = [{ spend: 100, impressions: 0, clicks: 0, reach: 0, conversions: 0, meta_conversations: 0, meta_leads: 0, revenue: 0, roas: 0 }];
+    const leads = [
+      { id: 1, telefone: '5511999999999', origem: 'meta' },
+      { id: 2, telefone: '5511999999999', origem: 'organico' }
+    ];
+    const summary = calculateSummary(metrics, leads);
+
+    expect(summary.leadsChatwoot).toBe(1);
+    expect(summary.cpl).toBe(100);
   });
 
   it('roasReal e a razao entre receita e gasto', () => {
