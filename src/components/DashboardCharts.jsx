@@ -16,7 +16,7 @@ const tooltipStyle = {
 const cardCls = 'rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-4 transition-colors hover:bg-[var(--color-bg-elevated)]';
 const cardStyle = { boxShadow: 'var(--shadow-card)' };
 
-const FUNNEL_COLORS = ['#F97316', '#E040A0', '#4285F4', '#5B35B5'];
+const FUNNEL_COLORS = ['#F97316', '#E040A0', '#4285F4', '#5B35B5', '#F59E0B'];
 const FUNNEL_MIN_WIDTH_PCT = 30;
 const FUNNEL_VIEW_WIDTH = 400;
 const FUNNEL_VIEW_HEIGHT = 220;
@@ -76,8 +76,8 @@ function AcquisitionFunnel({ data }) {
           style={{ ...tooltipStyle, top: `${(hovered / n) * 100}%` }}
         >
           <p className="mb-1 font-medium text-[var(--color-text-primary)]">{data[hovered].stage}</p>
-          <p style={{ color: '#F97316' }}>Meta Ads : {formatNumber(data[hovered].meta)}</p>
-          <p style={{ color: '#4285F4' }}>Google Ads : {formatNumber(data[hovered].google)}</p>
+          <p style={{ color: '#F97316' }}>Meta Ads : {data[hovered].isCurrency ? formatCurrency(data[hovered].meta) : formatNumber(data[hovered].meta)}</p>
+          <p style={{ color: '#4285F4' }}>Google Ads : {data[hovered].isCurrency ? formatCurrency(data[hovered].google) : formatNumber(data[hovered].google)}</p>
         </div>
       )}
     </div>

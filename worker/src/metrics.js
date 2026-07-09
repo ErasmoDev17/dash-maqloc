@@ -125,12 +125,23 @@ export function buildEvolution(metrics) {
 export function buildFunnel(metrics) {
   const meta = summarizeFunnelPlatform(metrics, 'meta');
   const google = summarizeFunnelPlatform(metrics, 'google');
+  const metaCostPerConversion = meta.conversations ? meta.spend / meta.conversations : 0;
+  const googleCostPerConversion = google.conversations ? google.spend / google.conversations : 0;
+  const totalConversations = meta.conversations + google.conversations;
+  const totalSpend = meta.spend + google.spend;
 
   return [
     { stage: 'Impressoes', meta: meta.impressions, google: google.impressions, total: meta.impressions + google.impressions },
     { stage: 'Alcance', meta: meta.reach, google: google.reach, total: meta.reach + google.reach },
     { stage: 'Cliques', meta: meta.clicks, google: google.clicks, total: meta.clicks + google.clicks },
-    { stage: 'Conversas', meta: meta.conversations, google: google.conversations, total: meta.conversations + google.conversations }
+    { stage: 'Conversas', meta: meta.conversations, google: google.conversations, total: totalConversations },
+    {
+      stage: 'Custo por Conversao',
+      meta: metaCostPerConversion,
+      google: googleCostPerConversion,
+      total: totalConversations ? totalSpend / totalConversations : 0,
+      isCurrency: true
+    }
   ];
 }
 
@@ -146,9 +157,10 @@ function summarizeFunnelPlatform(metrics, platform) {
         acc.reach += toNumber(item.reach);
         acc.clicks += toNumber(item.clicks);
         acc.conversations += conversationsFromActions || conversions;
+        acc.spend += toNumber(item.spend);
         return acc;
       },
-      { impressions: 0, reach: 0, clicks: 0, conversations: 0 }
+      { impressions: 0, reach: 0, clicks: 0, conversations: 0, spend: 0 }
     );
 }
 
