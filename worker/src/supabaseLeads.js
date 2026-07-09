@@ -79,10 +79,10 @@ export async function syncSupabaseLeads(env, options = {}) {
 async function fetchSupabaseRows(env, tableName, filters) {
   const rows = [];
   const pageSize = 1000;
-  let offset = 0;
+  let cursor = null;
 
   while (true) {
-    const url = buildSupabaseUrl(env.SUPABASE_URL, tableName, { ...filters, limit: pageSize, offset });
+    const url = buildSupabaseUrl(env.SUPABASE_URL, tableName, { ...filters, limit: pageSize, cursor });
     const response = await fetchWithRetry(url, {
       headers: {
         apikey: env.SUPABASE_SERVICE_ROLE_KEY,
@@ -99,20 +99,24 @@ async function fetchSupabaseRows(env, tableName, filters) {
     const page = await response.json();
     rows.push(...page);
     if (page.length < pageSize) break;
-    offset += pageSize;
+    const last = page[page.length - 1];
+    cursor = { value: last[filters.dateColumn || 'created_at'], id: last.id };
   }
 
   return rows;
 }
 
-function buildSupabaseUrl(baseUrl, tableName, { startDate, endDate, limit, offset, dateColumn = 'created_at' }) {
+export function buildSupabaseUrl(baseUrl, tableName, { startDate, endDate, limit, cursor, dateColumn = 'created_at' }) {
   const url = new URL(`${String(baseUrl).replace(/\/$/, '')}/rest/v1/${tableName}`);
   url.searchParams.set('select', '*');
-  url.searchParams.set('order', `${dateColumn}.asc`);
+  url.searchParams.set('order', `${dateColumn}.asc,id.asc`);
   url.searchParams.set('limit', String(limit));
-  url.searchParams.set('offset', String(offset));
 
-  if (startDate) url.searchParams.set(dateColumn, buildDateFilter('gte', startDate, dateColumn));
+  if (cursor) {
+    url.searchParams.set('or', `(${dateColumn}.gt.${cursor.value},and(${dateColumn}.eq.${cursor.value},id.gt.${cursor.id}))`);
+  } else if (startDate) {
+    url.searchParams.set(dateColumn, buildDateFilter('gte', startDate, dateColumn));
+  }
   if (endDate) url.searchParams.append(dateColumn, buildDateFilter('lte', endDate, dateColumn));
 
   return url.toString();

@@ -1,5 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { mapGoogleLead, mapGoogleMetric, mapMetaLead, mapOrganicLead } from './supabaseLeads.js';
+import { buildSupabaseUrl, mapGoogleLead, mapGoogleMetric, mapMetaLead, mapOrganicLead } from './supabaseLeads.js';
+
+describe('buildSupabaseUrl', () => {
+  it('usa filtro gte/lte na primeira pagina (sem cursor)', () => {
+    const url = new URL(buildSupabaseUrl('https://x.supabase.co', 'lead_meta_ads', {
+      startDate: '2026-07-01',
+      endDate: '2026-07-08',
+      limit: 1000,
+      cursor: null,
+      dateColumn: 'created_at'
+    }));
+
+    expect(url.searchParams.get('order')).toBe('created_at.asc,id.asc');
+    expect(url.searchParams.getAll('created_at')).toEqual([
+      'gte.2026-07-01T00:00:00-03:00',
+      'lte.2026-07-08T23:59:59-03:00'
+    ]);
+    expect(url.searchParams.has('or')).toBe(false);
+  });
+
+  it('troca para filtro de cursor (or) nas paginas seguintes, mantendo o limite superior', () => {
+    const url = new URL(buildSupabaseUrl('https://x.supabase.co', 'lead_meta_ads', {
+      startDate: '2026-07-01',
+      endDate: '2026-07-08',
+      limit: 1000,
+      cursor: { value: '2026-07-05T10:00:00+00:00', id: 42 },
+      dateColumn: 'created_at'
+    }));
+
+    expect(url.searchParams.get('or')).toBe(
+      '(created_at.gt.2026-07-05T10:00:00+00:00,and(created_at.eq.2026-07-05T10:00:00+00:00,id.gt.42))'
+    );
+    expect(url.searchParams.getAll('created_at')).toEqual(['lte.2026-07-08T23:59:59-03:00']);
+  });
+
+  it('usa id como desempate quando varias linhas tem a mesma data (sem hora)', () => {
+    const url = new URL(buildSupabaseUrl('https://x.supabase.co', 'metricas_google_ads', {
+      cursor: { value: '2026-07-05', id: 7 },
+      limit: 1000,
+      dateColumn: 'data_referencia'
+    }));
+
+    expect(url.searchParams.get('or')).toBe(
+      '(data_referencia.gt.2026-07-05,and(data_referencia.eq.2026-07-05,id.gt.7))'
+    );
+  });
+});
 
 describe('mapMetaLead', () => {
   it('monta o external_id prefixado pela tabela de origem', () => {
