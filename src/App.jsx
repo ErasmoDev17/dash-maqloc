@@ -122,6 +122,7 @@ export default function App() {
   const platformShortLabel = activeView === 'google' ? 'Google' : 'Meta';
   const platformFullLabel = activeView === 'google' ? 'Google Ads' : 'Meta Ads';
   const trafficKpis = useMemo(() => [
+    { label: 'Impressoes', value: formatNumber(summary.impressions), detail: 'Total de impressoes',  tone: 'green'  },
     { label: 'CTR',        value: formatPercent(summary.ctr),        detail: 'Cliques / impressoes', tone: 'blue'   },
     { label: 'CPC',        value: formatCurrency(summary.cpc),       detail: 'Custo por clique',     tone: 'yellow' },
     { label: 'CPM',        value: formatCurrency(summary.cpm),       detail: 'Custo por mil',        tone: 'red'    },
@@ -131,12 +132,10 @@ export default function App() {
   const leadKpis = useMemo(() => [
     { label: 'Conversas Iniciadas', value: formatNumber(summary.metaConversations), detail: `Eventos ${platformFullLabel}`, tone: 'green'  },
     { label: `Leads ${platformShortLabel}`, value: formatNumber(summary.metaLeads), detail: `Leads atribuidos ${platformShortLabel}`, tone: 'blue'   },
-    { label: 'Leads Chatwoot',      value: formatNumber(summary.leadsChatwoot),     detail: 'Contatos reais',        tone: 'yellow' },
-    { label: 'CPL',                 value: formatCurrency(summary.cpl),             detail: 'Custo por lead',        tone: 'red'    }
-  ], [summary, platformShortLabel, platformFullLabel]);
+    { label: 'Leads Chatwoot',      value: formatNumber(summary.leadsChatwoot),     detail: 'Contatos reais',        tone: 'yellow' }
+  ], [summary, platformFullLabel, platformShortLabel]);
   const financialKpis = useMemo(() => [
     { label: 'Valor Usado', value: formatCurrency(summary.spend),    detail: 'Total gasto em anuncios', tone: 'red'    },
-    { label: 'Receita',     value: formatCurrency(summary.revenue),  detail: 'Valor atribuido/CRM',      tone: 'green'  },
     { label: `ROAS ${platformShortLabel}`, value: formatRatio(summary.roasMeta), detail: `Retorno atribuido ${platformShortLabel}`, tone: 'blue'   },
     { label: 'ROAS Real',   value: formatRatio(summary.roasReal),    detail: 'Receita / valor usado',    tone: 'yellow' }
   ], [summary, platformShortLabel]);
