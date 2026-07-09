@@ -1,0 +1,50 @@
+import { KpiCard } from '../components/KpiCard.jsx';
+import { LeadsTable } from '../components/LeadsTable.jsx';
+import { TopAdsTable } from '../components/TopAdsTable.jsx';
+
+export default function AdsView({ activeView, trafficKpis, leadKpis, financialKpis, data }) {
+  const platformLabel = activeView === 'meta' ? 'Meta Ads' : 'Google Ads';
+
+  return (
+    <>
+      <MetricSections traffic={trafficKpis} leads={leadKpis} financial={financialKpis} />
+      <LeadsTable
+        title={`Leads ${platformLabel}`}
+        description="Contatos capturados no periodo selecionado"
+        rows={data?.leads || []}
+      />
+      <TopAdsTable
+        title={`Top 10 ${platformLabel}`}
+        platform={activeView}
+        rows={data?.topAds?.[activeView] || []}
+      />
+    </>
+  );
+}
+
+function MetricSections({ traffic, leads, financial }) {
+  return (
+    <div className="space-y-3">
+      <KpiGroup title="Trafego" items={traffic} />
+      <KpiGroup title="WhatsApp e Leads" items={leads} />
+      <KpiGroup title="Financeiro" items={financial} />
+    </div>
+  );
+}
+
+function KpiGroup({ title, items }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">{title}</h3>
+      <KpiGrid items={items} />
+    </section>
+  );
+}
+
+function KpiGrid({ items }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+      {items.map((item) => <KpiCard key={item.label} {...item} />)}
+    </div>
+  );
+}

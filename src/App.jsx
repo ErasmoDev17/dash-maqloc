@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   BarChart3,
   Megaphone,
@@ -9,19 +9,15 @@ import {
   Settings2,
   Sun
 } from 'lucide-react';
-import { AcquisitionCharts } from './components/AcquisitionCharts.jsx';
-import { CrmView } from './components/CrmView.jsx';
-import { DashboardCharts } from './components/DashboardCharts.jsx';
-import { KpiCard } from './components/KpiCard.jsx';
-import { LeadsTable } from './components/LeadsTable.jsx';
-import { OrganicLeadsTable } from './components/OrganicLeadsTable.jsx';
-import { RecentContacts } from './components/RecentContacts.jsx';
-import { TopAdsTable } from './components/TopAdsTable.jsx';
 import { getChatwootConversations, getDashboard, syncMetaAds, syncSupabaseLeads } from './services/api.js';
 import { formatCurrency, formatNumber, formatPercent, formatRatio } from './utils/formatters.js';
 import { dateOnlyDaysAgo, todayDateOnly } from '../shared/date.js';
 import { useTheme } from './hooks/useTheme.js';
 import { usePolling } from './hooks/usePolling.js';
+
+const DashboardView = lazy(() => import('./views/DashboardView.jsx'));
+const AdsView = lazy(() => import('./views/AdsView.jsx'));
+const CrmView = lazy(() => import('./components/CrmView.jsx').then((m) => ({ default: m.CrmView })));
 
 const menu = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
@@ -292,41 +288,17 @@ export default function App() {
             </div>
           )}
 
-          {activeView === 'dashboard' && (
-            <>
-              <AcquisitionCharts monthly={data?.acquisitionMonthly || []} channels={data?.acquisitionChannels || []} />
-              <DashboardCharts evolution={data?.evolution || []} funnel={data?.funnel || []} />
-              <LeadsTable title="Todos os Leads" description="Meta Ads, Google Ads e leads organicos" rows={data?.leads || []} />
-              <OrganicLeadsTable rows={data?.organicLeads || []} />
-              <div className="grid gap-4 2xl:grid-cols-[1.4fr_0.9fr]">
-                <div className="space-y-5">
-                  <TopAdsTable title="Top 10 Meta Ads" platform="meta" rows={data?.topAds?.meta || []} />
-                  <TopAdsTable title="Top 10 Google Ads" platform="google" rows={data?.topAds?.google || []} />
-                </div>
-                <RecentContacts rows={data?.recentLeads || []} />
-              </div>
-            </>
-          )}
+          <Suspense fallback={<ViewLoadingFallback />}>
+            {activeView === 'dashboard' && <DashboardView data={data} />}
 
-          {(activeView === 'meta' || activeView === 'google') && (
-            <>
-              <MetricSections traffic={trafficKpis} leads={leadKpis} financial={financialKpis} />
-              <LeadsTable
-                title={`Leads ${activeView === 'meta' ? 'Meta Ads' : 'Google Ads'}`}
-                description="Contatos capturados no periodo selecionado"
-                rows={data?.leads || []}
-              />
-              <TopAdsTable
-                title={`Top 10 ${activeView === 'meta' ? 'Meta Ads' : 'Google Ads'}`}
-                platform={activeView}
-                rows={data?.topAds?.[activeView] || []}
-              />
-            </>
-          )}
+            {(activeView === 'meta' || activeView === 'google') && (
+              <AdsView activeView={activeView} trafficKpis={trafficKpis} leadKpis={leadKpis} financialKpis={financialKpis} data={data} />
+            )}
 
-          {activeView === 'crm' && (
-            <CrmView data={crmData} selectedInboxId={crmInboxId} onSelectInbox={setCrmInboxId} period={crmPeriod} customRange={crmCustomRange} />
-          )}
+            {activeView === 'crm' && (
+              <CrmView data={crmData} selectedInboxId={crmInboxId} onSelectInbox={setCrmInboxId} period={crmPeriod} customRange={crmCustomRange} />
+            )}
+          </Suspense>
 
           <footer className="flex items-center gap-2 text-xs text-[var(--color-text-faint)]">
             <Settings2 size={13} />
@@ -338,32 +310,14 @@ export default function App() {
   );
 }
 
-function MetricSections({ traffic, leads, financial }) {
+function ViewLoadingFallback() {
   return (
-    <div className="space-y-3">
-      <KpiGroup title="Trafego" items={traffic} />
-      <KpiGroup title="WhatsApp e Leads" items={leads} />
-      <KpiGroup title="Financeiro" items={financial} />
+    <div className="py-16 text-center text-sm text-[var(--color-text-faint)]">
+      Carregando...
     </div>
   );
 }
 
-function KpiGroup({ title, items }) {
-  return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">{title}</h3>
-      <KpiGrid items={items} />
-    </section>
-  );
-}
-
-function KpiGrid({ items }) {
-  return (
-    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-      {items.map((item) => <KpiCard key={item.label} {...item} />)}
-    </div>
-  );
-}
 function getSyncDateRange(period, customRange) {
   if (period === 'custom' && customRange.startDate && customRange.endDate) {
     return { startDate: customRange.startDate, endDate: customRange.endDate };
