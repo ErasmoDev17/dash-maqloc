@@ -3,18 +3,38 @@ import { ExternalLink } from 'lucide-react';
 import { safeExternalUrl } from '../utils/url.js';
 import { LEAD_STATUS_CLASSES } from '../../shared/constants.js';
 import { TableCard } from './TableCard.jsx';
-import { StatusBadge } from './StatusBadge.jsx';
 import { Pagination } from './Pagination.jsx';
+import { updateLeadStatus } from '../services/api.js';
 
 const PAGE_SIZE = 25;
+const LEAD_STATUS_OPTIONS = Object.keys(LEAD_STATUS_CLASSES);
 
 function LeadsTableComponent({ title, description, rows }) {
   const [currentPage, setCurrentPage] = useState(1);
+  const [overrides, setOverrides] = useState({});
+  const [savingIds, setSavingIds] = useState(() => new Set());
+  const [errorIds, setErrorIds] = useState(() => new Set());
   const safeRows = useMemo(() => rows || [], [rows]);
   const totalPages = Math.max(1, Math.ceil(safeRows.length / PAGE_SIZE));
   const paginated = safeRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   useEffect(() => { setCurrentPage(1); }, [safeRows.length, title]);
+
+  async function handleStatusChange(lead, newStatus) {
+    const previous = overrides[lead.id] ?? lead.status ?? 'novo';
+    setOverrides((o) => ({ ...o, [lead.id]: newStatus }));
+    setSavingIds((s) => new Set(s).add(lead.id));
+    setErrorIds((s) => { const next = new Set(s); next.delete(lead.id); return next; });
+
+    try {
+      await updateLeadStatus(lead.id, newStatus);
+    } catch (_) {
+      setOverrides((o) => ({ ...o, [lead.id]: previous }));
+      setErrorIds((s) => new Set(s).add(lead.id));
+    } finally {
+      setSavingIds((s) => { const next = new Set(s); next.delete(lead.id); return next; });
+    }
+  }
 
   return (
     <TableCard title={title} description={description}>
@@ -37,7 +57,9 @@ function LeadsTableComponent({ title, description, rows }) {
             )}
             {paginated.map((lead) => {
               const url = safeExternalUrl(lead.chatwoot_url);
-              const status = lead.status || 'novo';
+              const status = overrides[lead.id] ?? lead.status ?? 'novo';
+              const saving = savingIds.has(lead.id);
+              const hasError = errorIds.has(lead.id);
 
               return (
                 <tr key={lead.id} className="transition hover:bg-[var(--color-hover)]">
@@ -48,7 +70,18 @@ function LeadsTableComponent({ title, description, rows }) {
                   <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{originLabel(lead.origem)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatDate(lead.created_at)}</td>
                   <td className="px-5 py-3">
-                    <StatusBadge className={LEAD_STATUS_CLASSES[status] || LEAD_STATUS_CLASSES.novo}>{status}</StatusBadge>
+                    <select
+                      aria-label={`Status do lead ${lead.display_id || lead.id}`}
+                      value={status}
+                      disabled={saving}
+                      onChange={(e) => handleStatusChange(lead, e.target.value)}
+                      className={`rounded-full border-none px-2.5 py-1 text-[11px] font-medium outline-none transition disabled:opacity-60 ${LEAD_STATUS_CLASSES[status] || LEAD_STATUS_CLASSES.novo}`}
+                    >
+                      {LEAD_STATUS_OPTIONS.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                    {hasError && <p className="mt-1 text-[10px] text-red-400">Falha ao salvar</p>}
                   </td>
                   <td className="px-5 py-3">
                     {url

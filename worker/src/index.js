@@ -108,8 +108,7 @@ export default Sentry.withSentry(
       }
 
       if (request.method === 'PATCH' && /^\/api\/leads\/[^/]+\/status$/.test(url.pathname)) {
-        await assertAutomationAccess(request, env);
-        assertIngestAuthorization(request, env);
+        await assertHumanAccess(request, env);
         const id = decodeURIComponent(url.pathname.split('/')[3]);
         const body = await request.json();
         return json(await updateLeadStatus(env.DB, id, body.status), 200, corsOrigin);
@@ -522,16 +521,6 @@ async function assertHumanAccess(request, env) {
   if (!email || !allowedEmails.includes(email)) {
     throw httpError(403, 'E-mail nao autorizado no dashboard.');
   }
-}
-
-async function assertAutomationAccess(request, env) {
-  const payload = await assertCloudflareAccess(request, env);
-  if (!payload || !isAccessRequired(env)) return;
-
-  if (payload.email) return;
-  if (payload.common_name || payload.sub) return;
-
-  throw httpError(403, 'Token do Cloudflare Access invalido para automacao.');
 }
 
 async function assertSupabaseSyncAccess(request, env) {
