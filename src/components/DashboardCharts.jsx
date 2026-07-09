@@ -1,7 +1,7 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import {
-  Area, AreaChart, CartesianGrid, Cell,
-  Funnel, FunnelChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis
+  Area, AreaChart, CartesianGrid,
+  ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
 import { formatCurrency, formatNumber, formatRatio } from '../utils/formatters.js';
 
@@ -17,17 +17,69 @@ const cardCls = 'rounded-2xl border border-[var(--color-border)] bg-[var(--color
 const cardStyle = { boxShadow: 'var(--shadow-card)' };
 
 const FUNNEL_COLORS = ['#F97316', '#E040A0', '#4285F4', '#5B35B5'];
+const FUNNEL_MIN_WIDTH_PCT = 30;
+const FUNNEL_VIEW_WIDTH = 400;
+const FUNNEL_VIEW_HEIGHT = 220;
+const FUNNEL_GAP = 6;
 
-function FunnelTooltip({ active, payload }) {
-  if (!active || !payload?.length) return null;
-  const item = payload[0]?.payload;
-  if (!item) return null;
+function AcquisitionFunnel({ data }) {
+  const [hovered, setHovered] = useState(null);
+  const n = data.length;
+  const bandHeight = (FUNNEL_VIEW_HEIGHT - (n - 1) * FUNNEL_GAP) / n;
+  const widthStep = (100 - FUNNEL_MIN_WIDTH_PCT) / n;
 
   return (
-    <div style={tooltipStyle} className="px-3 py-2 text-[12px]">
-      <p className="mb-1 font-medium text-[var(--color-text-primary)]">{item.stage}</p>
-      <p style={{ color: '#F97316' }}>Meta Ads : {formatNumber(item.meta)}</p>
-      <p style={{ color: '#4285F4' }}>Google Ads : {formatNumber(item.google)}</p>
+    <div className="relative h-full w-full">
+      <svg viewBox={`0 0 ${FUNNEL_VIEW_WIDTH} ${FUNNEL_VIEW_HEIGHT}`} className="h-full w-full" preserveAspectRatio="xMidYMid meet">
+        {data.map((item, i) => {
+          const topPct = 100 - i * widthStep;
+          const bottomPct = 100 - (i + 1) * widthStep;
+          const topWidth = (topPct / 100) * FUNNEL_VIEW_WIDTH;
+          const bottomWidth = (bottomPct / 100) * FUNNEL_VIEW_WIDTH;
+          const y0 = i * (bandHeight + FUNNEL_GAP);
+          const y1 = y0 + bandHeight;
+          const topX0 = (FUNNEL_VIEW_WIDTH - topWidth) / 2;
+          const topX1 = topX0 + topWidth;
+          const bottomX0 = (FUNNEL_VIEW_WIDTH - bottomWidth) / 2;
+          const bottomX1 = bottomX0 + bottomWidth;
+
+          return (
+            <g
+              key={item.stage}
+              onMouseEnter={() => setHovered(i)}
+              onMouseLeave={() => setHovered(null)}
+              style={{ cursor: 'pointer' }}
+            >
+              <polygon
+                points={`${topX0},${y0} ${topX1},${y0} ${bottomX1},${y1} ${bottomX0},${y1}`}
+                fill={FUNNEL_COLORS[i % FUNNEL_COLORS.length]}
+                opacity={hovered === null || hovered === i ? 1 : 0.6}
+              />
+              <text
+                x={FUNNEL_VIEW_WIDTH / 2}
+                y={(y0 + y1) / 2}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill="#fff"
+                fontSize="15"
+                fontWeight="600"
+              >
+                {item.stage}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      {hovered !== null && (
+        <div
+          className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 rounded-lg px-3 py-2 text-[12px]"
+          style={{ ...tooltipStyle, top: `${(hovered / n) * 100}%` }}
+        >
+          <p className="mb-1 font-medium text-[var(--color-text-primary)]">{data[hovered].stage}</p>
+          <p style={{ color: '#F97316' }}>Meta Ads : {formatNumber(data[hovered].meta)}</p>
+          <p style={{ color: '#4285F4' }}>Google Ads : {formatNumber(data[hovered].google)}</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -75,17 +127,7 @@ function DashboardChartsComponent({ evolution, funnel }) {
           <p className="text-[12px] text-[var(--color-text-muted)]">Do anuncio ao atendimento</p>
         </div>
         <div className="h-56 sm:h-60">
-          <ResponsiveContainer width="100%" height="100%">
-            <FunnelChart>
-              <Tooltip content={<FunnelTooltip />} />
-              <Funnel data={funnel} dataKey="total" nameKey="stage" isAnimationActive={false}>
-                <LabelList dataKey="stage" position="right" fill="var(--color-text-muted)" fontSize={11} stroke="none" />
-                {funnel.map((entry, index) => (
-                  <Cell key={entry.stage} fill={FUNNEL_COLORS[index % FUNNEL_COLORS.length]} />
-                ))}
-              </Funnel>
-            </FunnelChart>
-          </ResponsiveContainer>
+          <AcquisitionFunnel data={funnel} />
         </div>
       </section>
     </div>
