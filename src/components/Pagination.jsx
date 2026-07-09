@@ -18,6 +18,7 @@ function PaginationComponent({ total, currentPage, totalPages, pageSize, label, 
       <div className="flex items-center gap-1">
         <button
           type="button"
+          aria-label="Pagina anterior"
           onClick={() => onPage((p) => Math.max(1, p - 1))}
           disabled={currentPage === 1}
           className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[var(--color-text-muted)] transition hover:border-[#FB923C] hover:text-[#F97316] disabled:opacity-40"
@@ -31,6 +32,8 @@ function PaginationComponent({ total, currentPage, totalPages, pageSize, label, 
             <button
               key={item}
               type="button"
+              aria-label={`Pagina ${item}`}
+              aria-current={currentPage === item ? 'page' : undefined}
               onClick={() => onPage(item)}
               className={`grid h-8 w-8 place-items-center rounded-lg border text-[12px] font-medium transition ${
                 currentPage === item
@@ -44,6 +47,7 @@ function PaginationComponent({ total, currentPage, totalPages, pageSize, label, 
         )}
         <button
           type="button"
+          aria-label="Proxima pagina"
           onClick={() => onPage((p) => Math.min(totalPages, p + 1))}
           disabled={currentPage === totalPages}
           className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[var(--color-text-muted)] transition hover:border-[#FB923C] hover:text-[#F97316] disabled:opacity-40"

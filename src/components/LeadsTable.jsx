@@ -23,7 +23,7 @@ function LeadsTableComponent({ title, description, rows }) {
           <thead>
             <tr className="border-b border-[var(--color-border)] border-[var(--color-border-strong)]">
               {['ID', 'Nome', 'Telefone', 'Cidade', 'Origem', 'Data', 'Status', 'Conversa'].map((h) => (
-                <th key={h} className="px-5 py-3 text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-faint)]">{h}</th>
+                <th key={h} scope="col" className="px-5 py-3 text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-faint)]">{h}</th>
               ))}
             </tr>
           </thead>
@@ -52,7 +52,7 @@ function LeadsTableComponent({ title, description, rows }) {
                   </td>
                   <td className="px-5 py-3">
                     {url
-                      ? <a href={url} target="_blank" rel="noreferrer" title="Abrir conversa" className="inline-grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[#6B7280] transition hover:border-[#FB923C] hover:text-[#F97316] border-[var(--color-border-strong)] text-[var(--color-text-muted)]"><ExternalLink size={14} /></a>
+                      ? <a href={url} target="_blank" rel="noreferrer" title="Abrir conversa" aria-label="Abrir conversa" className="inline-grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[#6B7280] transition hover:border-[#FB923C] hover:text-[#F97316] border-[var(--color-border-strong)] text-[var(--color-text-muted)]"><ExternalLink size={14} /></a>
                       : <span className="text-[#D1D5DB] text-[var(--color-text-faint)]">-</span>}
                   </td>
                 </tr>

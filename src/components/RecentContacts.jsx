@@ -26,7 +26,7 @@ function RecentContactsComponent({ rows }) {
               </div>
             </div>
             {url && (
-              <a href={url} target="_blank" rel="noreferrer"
+              <a href={url} target="_blank" rel="noreferrer" title="Abrir conversa" aria-label="Abrir conversa"
                 className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[var(--color-text-muted)] transition hover:border-[#FB923C] hover:text-[#F97316]">
                 <ExternalLink size={15} />
               </a>

@@ -19,7 +19,7 @@ function TopAdsTableComponent({ title, platform, rows }) {
           <thead>
             <tr className="border-b border-[var(--color-border)]">
               {cols.map((h) => (
-                <th key={h} className="px-5 py-3 text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-faint)]">{h}</th>
+                <th key={h} scope="col" className="px-5 py-3 text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-faint)]">{h}</th>
               ))}
             </tr>
           </thead>

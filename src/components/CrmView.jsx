@@ -75,7 +75,7 @@ export function CrmView({ data, selectedInboxId, onSelectInbox, period = 'today'
   return (
     <div className="space-y-4">
       {!data?.configured && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
           Configure as credenciais do Chatwoot nos secrets do Worker para consultar conversas.
         </div>
       )}
@@ -165,6 +165,7 @@ function ConversationsTable({ conversations, total, currentPage, totalPages, onP
       <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)]" />
       <input
         type="text"
+        aria-label="Buscar contato, agente, etiqueta"
         placeholder="Buscar contato, agente, etiqueta..."
         value={search}
         onChange={(e) => onSearch(e.target.value)}
@@ -186,7 +187,7 @@ function ConversationsTable({ conversations, total, currentPage, totalPages, onP
           <thead>
             <tr className="border-b border-[var(--color-border)]">
               {['Contato', 'Telefone', 'Agente', 'Etiquetas', 'Status', 'Nao lidas', 'Ultima atividade', 'Abrir'].map((h) => (
-                <th key={h} className="px-5 py-3 text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-faint)]">{h}</th>
+                <th key={h} scope="col" className="px-5 py-3 text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-faint)]">{h}</th>
               ))}
             </tr>
           </thead>
@@ -225,7 +226,7 @@ function ConversationsTable({ conversations, total, currentPage, totalPages, onP
                 <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatDate(c.lastActivityAt)}</td>
                 <td className="px-5 py-3">
                   {safeExternalUrl(c.url)
-                    ? <a href={safeExternalUrl(c.url)} target="_blank" rel="noreferrer" title="Abrir no Chatwoot" className="inline-grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[var(--color-text-muted)] transition hover:border-[#FB923C] hover:text-[#F97316]">
+                    ? <a href={safeExternalUrl(c.url)} target="_blank" rel="noreferrer" title="Abrir no Chatwoot" aria-label="Abrir no Chatwoot" className="inline-grid h-8 w-8 place-items-center rounded-lg border border-[var(--color-border-strong)] text-[var(--color-text-muted)] transition hover:border-[#FB923C] hover:text-[#F97316]">
                         <ExternalLink size={14} />
                       </a>
                     : <span className="text-[var(--color-text-faint)]">-</span>}

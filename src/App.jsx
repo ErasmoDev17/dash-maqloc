@@ -224,13 +224,13 @@ export default function App() {
             <div className="grid grid-cols-[1fr_auto_auto] items-center gap-2 sm:flex sm:flex-wrap sm:justify-end">
               {activeView !== 'crm' && (
                 <>
-                  <select value={period} onChange={(e) => setPeriod(e.target.value)} className={`${inputCls} col-span-1`}>
+                  <select aria-label="Periodo" value={period} onChange={(e) => setPeriod(e.target.value)} className={`${inputCls} col-span-1`}>
                     {periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                   </select>
                   {period === 'custom' && (
                     <>
-                      <input type="date" value={customRange.startDate} onChange={(e) => setCustomRange((r) => ({ ...r, startDate: e.target.value }))} className={`${inputCls} col-span-3 sm:col-span-1`} />
-                      <input type="date" value={customRange.endDate}   onChange={(e) => setCustomRange((r) => ({ ...r, endDate: e.target.value }))}   className={`${inputCls} col-span-3 sm:col-span-1`} />
+                      <input aria-label="Data inicial" type="date" value={customRange.startDate} onChange={(e) => setCustomRange((r) => ({ ...r, startDate: e.target.value }))} className={`${inputCls} col-span-3 sm:col-span-1`} />
+                      <input aria-label="Data final" type="date" value={customRange.endDate}   onChange={(e) => setCustomRange((r) => ({ ...r, endDate: e.target.value }))}   className={`${inputCls} col-span-3 sm:col-span-1`} />
                     </>
                   )}
                 </>
@@ -249,21 +249,21 @@ export default function App() {
               )}
               {activeView === 'crm' && (
                 <>
-                  <select value={crmPeriod} onChange={(e) => setCrmPeriod(e.target.value)} className={inputCls}>
+                  <select aria-label="Periodo" value={crmPeriod} onChange={(e) => setCrmPeriod(e.target.value)} className={inputCls}>
                     {periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                   </select>
                   {crmPeriod === 'custom' && (
                     <>
-                      <input type="date" value={crmCustomRange.startDate} onChange={(e) => setCrmCustomRange((r) => ({ ...r, startDate: e.target.value }))} className={inputCls} />
-                      <input type="date" value={crmCustomRange.endDate}   onChange={(e) => setCrmCustomRange((r) => ({ ...r, endDate: e.target.value }))}   className={inputCls} />
+                      <input aria-label="Data inicial" type="date" value={crmCustomRange.startDate} onChange={(e) => setCrmCustomRange((r) => ({ ...r, startDate: e.target.value }))} className={inputCls} />
+                      <input aria-label="Data final" type="date" value={crmCustomRange.endDate}   onChange={(e) => setCrmCustomRange((r) => ({ ...r, endDate: e.target.value }))}   className={inputCls} />
                     </>
                   )}
                 </>
               )}
-              <button type="button" title="Atualizar" onClick={() => setRefreshKey((k) => k + 1)} className={iconBtnCls}>
+              <button type="button" title="Atualizar" aria-label="Atualizar" onClick={() => setRefreshKey((k) => k + 1)} className={iconBtnCls}>
                 <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
               </button>
-              <button type="button" title="Alternar tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className={iconBtnCls}>
+              <button type="button" title="Alternar tema" aria-label="Alternar tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className={iconBtnCls}>
                 {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               </button>
             </div>
@@ -272,18 +272,18 @@ export default function App() {
 
         <section className="space-y-3 bg-[var(--color-bg-page)] p-3 pb-24 transition-colors sm:p-4 lg:p-4 lg:pb-4">
           {error && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
               {error}
             </div>
           )}
           {syncMessage && (activeView === 'meta' || activeView === 'dashboard') && (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+            <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
               {syncMessage}
             </div>
           )}
 
           {activeView !== 'crm' && data?.setupWarnings?.length > 0 && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+            <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
               {data.setupWarnings.map((w) => <p key={w}>{w}</p>)}
             </div>
           )}
@@ -312,7 +312,7 @@ export default function App() {
 
 function ViewLoadingFallback() {
   return (
-    <div className="py-16 text-center text-sm text-[var(--color-text-faint)]">
+    <div role="status" className="py-16 text-center text-sm text-[var(--color-text-faint)]">
       Carregando...
     </div>
   );
