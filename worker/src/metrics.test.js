@@ -113,6 +113,18 @@ describe('buildFunnel', () => {
     expect(conversas.meta).toBe(4);
     expect(conversas.google).toBe(3);
   });
+
+  it('retorna as etapas na ordem Impressoes, Alcance, Cliques, Conversas com o total somado', () => {
+    const metrics = [
+      { platform: 'meta', impressions: 1000, reach: 500, clicks: 50, conversions: 5 },
+      { platform: 'google', impressions: 800, reach: 400, clicks: 30, conversions: 3 }
+    ];
+    const funnel = buildFunnel(metrics);
+
+    expect(funnel.map((f) => f.stage)).toEqual(['Impressoes', 'Alcance', 'Cliques', 'Conversas']);
+    expect(funnel.find((f) => f.stage === 'Impressoes').total).toBe(1800);
+    expect(funnel.find((f) => f.stage === 'Alcance').total).toBe(900);
+  });
 });
 
 describe('buildTopAds', () => {

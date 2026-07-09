@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid,
-  Legend, ResponsiveContainer, Tooltip, XAxis, YAxis
+  Area, AreaChart, CartesianGrid, Cell,
+  Funnel, FunnelChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
 import { formatCurrency, formatNumber, formatRatio } from '../utils/formatters.js';
 
@@ -15,6 +15,22 @@ const tooltipStyle = {
 
 const cardCls = 'rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-4 transition-colors hover:bg-[var(--color-bg-elevated)]';
 const cardStyle = { boxShadow: 'var(--shadow-card)' };
+
+const FUNNEL_COLORS = ['#F97316', '#E040A0', '#4285F4', '#5B35B5'];
+
+function FunnelTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const item = payload[0]?.payload;
+  if (!item) return null;
+
+  return (
+    <div style={tooltipStyle} className="px-3 py-2 text-[12px]">
+      <p className="mb-1 font-medium text-[var(--color-text-primary)]">{item.stage}</p>
+      <p style={{ color: '#F97316' }}>Meta Ads : {formatNumber(item.meta)}</p>
+      <p style={{ color: '#4285F4' }}>Google Ads : {formatNumber(item.google)}</p>
+    </div>
+  );
+}
 
 function DashboardChartsComponent({ evolution, funnel }) {
   return (
@@ -60,27 +76,15 @@ function DashboardChartsComponent({ evolution, funnel }) {
         </div>
         <div className="h-56 sm:h-60">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={funnel} layout="vertical" barGap={6} barCategoryGap="20%" margin={{ left: 8, right: 8, top: 2, bottom: 2 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-divider)" strokeWidth={0.8} />
-              <XAxis type="number" hide />
-              <YAxis dataKey="stage" type="category" width={86} stroke="var(--color-text-faint)" fontSize={10} tickLine={false} axisLine={false} />
-              <Tooltip
-                cursor={{ fill: 'rgba(249,115,22,0.08)' }}
-                contentStyle={tooltipStyle}
-                formatter={(value, name, item) => {
-                  const label = name === 'meta' ? 'Meta Ads' : 'Google Ads';
-                  if (item?.payload?.stage === 'Frequencia') return [formatRatio(value), label];
-                  return [formatNumber(value), label];
-                }}
-              />
-              <Legend
-                iconType="circle"
-                wrapperStyle={{ fontSize: 11, color: 'var(--color-text-muted)' }}
-                formatter={(value) => (value === 'meta' ? 'Meta Ads' : 'Google Ads')}
-              />
-              <Bar dataKey="meta" name="meta" fill="#F97316" radius={[0, 6, 6, 0]} barSize={14} isAnimationActive={false} />
-              <Bar dataKey="google" name="google" fill="#4285F4" radius={[0, 6, 6, 0]} barSize={14} isAnimationActive={false} />
-            </BarChart>
+            <FunnelChart>
+              <Tooltip content={<FunnelTooltip />} />
+              <Funnel data={funnel} dataKey="total" nameKey="stage" isAnimationActive={false}>
+                <LabelList dataKey="stage" position="right" fill="var(--color-text-muted)" fontSize={11} stroke="none" />
+                {funnel.map((entry, index) => (
+                  <Cell key={entry.stage} fill={FUNNEL_COLORS[index % FUNNEL_COLORS.length]} />
+                ))}
+              </Funnel>
+            </FunnelChart>
           </ResponsiveContainer>
         </div>
       </section>

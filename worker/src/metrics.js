@@ -127,38 +127,29 @@ export function buildFunnel(metrics) {
   const google = summarizeFunnelPlatform(metrics, 'google');
 
   return [
-    { stage: 'Alcance', meta: meta.reach, google: google.reach },
-    { stage: 'Impressoes', meta: meta.impressions, google: google.impressions },
-    { stage: 'Cliques', meta: meta.clicks, google: google.clicks },
-    { stage: 'Frequencia', meta: meta.frequency, google: google.frequency },
-    { stage: 'Conversas', meta: meta.conversations, google: google.conversations }
+    { stage: 'Impressoes', meta: meta.impressions, google: google.impressions, total: meta.impressions + google.impressions },
+    { stage: 'Alcance', meta: meta.reach, google: google.reach, total: meta.reach + google.reach },
+    { stage: 'Cliques', meta: meta.clicks, google: google.clicks, total: meta.clicks + google.clicks },
+    { stage: 'Conversas', meta: meta.conversations, google: google.conversations, total: meta.conversations + google.conversations }
   ];
 }
 
 function summarizeFunnelPlatform(metrics, platform) {
-  const totals = metrics
+  return metrics
     .filter((metric) => metric.platform === platform)
     .reduce(
       (acc, item) => {
-        const impressions = toNumber(item.impressions);
-        const reach = toNumber(item.reach);
-        const clicks = toNumber(item.clicks);
         const conversions = toNumber(item.conversions);
         const conversationsFromActions = toNumber(item.meta_conversations);
 
-        acc.impressions += impressions;
-        acc.reach += reach;
-        acc.clicks += clicks;
+        acc.impressions += toNumber(item.impressions);
+        acc.reach += toNumber(item.reach);
+        acc.clicks += toNumber(item.clicks);
         acc.conversations += conversationsFromActions || conversions;
         return acc;
       },
       { impressions: 0, reach: 0, clicks: 0, conversations: 0 }
     );
-
-  return {
-    ...totals,
-    frequency: totals.reach ? totals.impressions / totals.reach : 0
-  };
 }
 
 export function buildTopAds(metrics, platform) {

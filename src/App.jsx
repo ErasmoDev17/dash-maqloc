@@ -27,7 +27,7 @@ const menu = [
 ];
 
 const pages = {
-  dashboard: { title: 'Campanhas e Leads WhatsApp', subtitle: 'Monitoramento em tempo real', platform: 'all' },
+  dashboard: { title: 'Campanhas e Contatos Maqloc', subtitle: 'Visão Geral', platform: 'all' },
   meta:      { title: 'Meta Ads', subtitle: 'Leads e performance de campanhas', platform: 'meta' },
   google:    { title: 'Google Ads', subtitle: 'Leads e performance de pesquisa', platform: 'google' },
   crm:       { title: 'CRM', subtitle: 'Atendimento centralizado no Chatwoot', platform: null }
