@@ -73,7 +73,14 @@ export function calculateSummary(metrics, leads) {
     : totals.roasCount
       ? totals.roasTotal / totals.roasCount
       : 0;
-  const roasReal = totals.spend ? totals.revenue / totals.spend : 0;
+
+  // Receita real vem do valor de venda fechado no Chatwoot (item 4.2), somado por
+  // telefone distinto para nao contar a mesma venda 2x quando o cliente tem mais
+  // de uma linha em leads (ex.: contato por mais de uma origem). Somado ao
+  // totals.revenue do Meta Pixel/purchase, hoje sempre 0 para este negocio.
+  const leadRevenue = sumRevenueByDistinctPhone(leads);
+  const revenue = totals.revenue + leadRevenue;
+  const roasReal = totals.spend ? revenue / totals.spend : 0;
 
   return {
     investment: totals.spend,
@@ -90,12 +97,23 @@ export function calculateSummary(metrics, leads) {
     metaConversations,
     metaLeads,
     cpl: (leadsChatwoot || metaConversations) ? totals.spend / (leadsChatwoot || metaConversations) : 0,
-    revenue: totals.revenue,
+    revenue,
     roas: roasMeta,
     roasMeta,
     roasReal,
     conversionRate: totals.clicks ? ((leadsChatwoot || metaConversations) / totals.clicks) * 100 : 0
   };
+}
+
+function sumRevenueByDistinctPhone(leads) {
+  const revenueByPhone = new Map();
+  for (const lead of leads) {
+    const valor = toNumber(lead.valor_venda);
+    if (valor > 0 && lead.telefone && !revenueByPhone.has(lead.telefone)) {
+      revenueByPhone.set(lead.telefone, valor);
+    }
+  }
+  return [...revenueByPhone.values()].reduce((sum, value) => sum + value, 0);
 }
 
 export function buildEvolution(metrics) {

@@ -96,6 +96,29 @@ describe('calculateSummary', () => {
     const summary = calculateSummary(metrics, []);
     expect(summary.roasReal).toBe(3);
   });
+
+  it('soma valor_venda dos leads (Chatwoot, item 4.2) a receita total', () => {
+    const metrics = [{ spend: 100, impressions: 0, clicks: 0, reach: 0, conversions: 0, meta_conversations: 0, meta_leads: 0, revenue: 0, roas: 0 }];
+    const leads = [
+      { id: 1, telefone: '5511999999999', valor_venda: 300 },
+      { id: 2, telefone: '5511988888888', valor_venda: 200 }
+    ];
+    const summary = calculateSummary(metrics, leads);
+
+    expect(summary.revenue).toBe(500);
+    expect(summary.roasReal).toBe(5);
+  });
+
+  it('nao soma o mesmo valor_venda duas vezes quando o telefone aparece em mais de uma linha', () => {
+    const metrics = [{ spend: 100, impressions: 0, clicks: 0, reach: 0, conversions: 0, meta_conversations: 0, meta_leads: 0, revenue: 0, roas: 0 }];
+    const leads = [
+      { id: 1, telefone: '5511999999999', origem: 'meta', valor_venda: 300 },
+      { id: 2, telefone: '5511999999999', origem: 'organico', valor_venda: 300 }
+    ];
+    const summary = calculateSummary(metrics, leads);
+
+    expect(summary.revenue).toBe(300);
+  });
 });
 
 describe('buildEvolution', () => {

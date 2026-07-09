@@ -2,6 +2,7 @@
 import { fetchMetaAdMetrics, getMetaDateRange } from './metaAds.js';
 import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, prepareMetricUpsert, runBatched, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
 import { syncSupabaseLeads } from './supabaseLeads.js';
+import { syncChatwootRevenue } from './chatwootRevenue.js';
 import { backupD1 } from './backup.js';
 import { sendSyncFailureAlert } from './alerts.js';
 import { reconcileSupabaseD1 } from './reconciliation.js';
@@ -66,6 +67,7 @@ export default Sentry.withSentry(
     }
     if (controller.cron === SUPABASE_SYNC_CRON) {
       ctx.waitUntil(runSupabaseSync(env));
+      ctx.waitUntil(runChatwootRevenueSync(env));
       return;
     }
     if (controller.cron === RECONCILIATION_CRON) {
@@ -268,6 +270,36 @@ async function runSupabaseSync(env) {
       message: error.message || 'Erro ao sincronizar dados do Supabase.'
     });
     await sendSyncFailureAlert(env, { source: 'supabase', message: error.message || 'Erro ao sincronizar dados do Supabase.' });
+    throw error;
+  }
+}
+
+async function runChatwootRevenueSync(env) {
+  const startedAt = Date.now();
+
+  try {
+    const result = await syncChatwootRevenue(env);
+
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'chatwoot-revenue',
+      mode: 'scheduled',
+      status: 'success',
+      synced: result.matched,
+      duration_ms: Date.now() - startedAt,
+      raw_payload: result
+    });
+
+    return result;
+  } catch (error) {
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'chatwoot-revenue',
+      mode: 'scheduled',
+      status: 'error',
+      synced: 0,
+      duration_ms: Date.now() - startedAt,
+      message: error.message || 'Erro ao sincronizar valor de venda do Chatwoot.'
+    });
+    await sendSyncFailureAlert(env, { source: 'chatwoot-revenue', message: error.message || 'Erro ao sincronizar valor de venda do Chatwoot.' });
     throw error;
   }
 }
