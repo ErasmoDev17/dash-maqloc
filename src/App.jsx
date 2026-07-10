@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Megaphone,
@@ -41,20 +41,58 @@ const periods = [
   { value: 'custom',    label: 'Personalizado' }
 ];
 
+const periodValues = periods.map((p) => p.value);
+const viewValues = menu.map((m) => m.id);
+
+function getUrlParam(key, validValues, fallback) {
+  const value = new URLSearchParams(window.location.search).get(key);
+  if (!value) return fallback;
+  if (validValues && !validValues.includes(value)) return fallback;
+  return value;
+}
+
+function getUrlDateRange(startKey, endKey) {
+  const params = new URLSearchParams(window.location.search);
+  return { startDate: params.get(startKey) || '', endDate: params.get(endKey) || '' };
+}
+
 export default function App() {
-  const [activeView, setActiveView]     = useState('dashboard');
+  const [activeView, setActiveView]     = useState(() => getUrlParam('view', viewValues, 'dashboard'));
   const [theme, setTheme]               = useTheme();
-  const [period, setPeriod]             = useState('7d');
-  const [customRange, setCustomRange]   = useState({ startDate: '', endDate: '' });
-  const [crmInboxId, setCrmInboxId]     = useState('');
-  const [crmPeriod, setCrmPeriod]       = useState('today');
-  const [crmCustomRange, setCrmCustomRange] = useState({ startDate: '', endDate: '' });
+  const [period, setPeriod]             = useState(() => getUrlParam('period', periodValues, '7d'));
+  const [customRange, setCustomRange]   = useState(() => getUrlDateRange('start', 'end'));
+  const [crmInboxId, setCrmInboxId]     = useState(() => getUrlParam('inbox', null, ''));
+  const [crmPeriod, setCrmPeriod]       = useState(() => getUrlParam('crmPeriod', periodValues, 'today'));
+  const [crmCustomRange, setCrmCustomRange] = useState(() => getUrlDateRange('crmStart', 'crmEnd'));
   const [syncError, setSyncError]       = useState('');
   const [syncingMeta, setSyncingMeta]   = useState(false);
   const [syncingSupabase, setSyncingSupabase] = useState(false);
   const [syncMessage, setSyncMessage]   = useState('');
   const [refreshKey, setRefreshKey]     = useState(0);
   const page = pages[activeView];
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams();
+    urlParams.set('view', activeView);
+
+    if (activeView === 'crm') {
+      if (crmInboxId) urlParams.set('inbox', crmInboxId);
+      urlParams.set('crmPeriod', crmPeriod);
+      if (crmPeriod === 'custom') {
+        if (crmCustomRange.startDate) urlParams.set('crmStart', crmCustomRange.startDate);
+        if (crmCustomRange.endDate) urlParams.set('crmEnd', crmCustomRange.endDate);
+      }
+    } else {
+      urlParams.set('period', period);
+      if (period === 'custom') {
+        if (customRange.startDate) urlParams.set('start', customRange.startDate);
+        if (customRange.endDate) urlParams.set('end', customRange.endDate);
+      }
+    }
+
+    const newUrl = `${window.location.pathname}?${urlParams.toString()}`;
+    window.history.replaceState(null, '', newUrl);
+  }, [activeView, period, customRange, crmInboxId, crmPeriod, crmCustomRange]);
 
   const params = useMemo(
     () => ({ period, platform: page.platform || 'all', ...(period === 'custom' ? customRange : {}) }),

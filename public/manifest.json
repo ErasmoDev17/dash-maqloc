@@ -1,0 +1,12 @@
+{
+  "name": "Maqloc | Dashboard de Campanhas",
+  "short_name": "Maqloc",
+  "description": "Dashboard de campanhas e leads Meta Ads, Google Ads e WhatsApp",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0D0D0F",
+  "theme_color": "#F97316",
+  "icons": [
+    { "src": "/maqloc-logo.png", "sizes": "244x251", "type": "image/png" }
+  ]
+}
