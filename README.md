@@ -96,6 +96,8 @@ URL oficial:
 https://dash-maqloc.zyra.dev.br
 ```
 
+
+
 ## Login Com Cloudflare Access
 
 Proteja a URL oficial do Worker com login por cÃ³digo enviado ao e-mail:
@@ -191,12 +193,29 @@ URLs locais:
 - Frontend: `http://localhost:5173`
 - Worker API: `http://localhost:8787/api`
 
+## Validar Antes do Deploy (staging local)
+
+O projeto nao tem um ambiente de staging separado na Cloudflare (D1 e Worker
+proprios) - para um projeto mantido por uma pessoa, o custo de manter um
+segundo conjunto de secrets/banco nao compensou frente ao ganho. Em vez
+disso, valide mudancas assim antes de subir para `main`:
+
+1. **Local, contra D1 local** (mesmo fluxo de "Desenvolvimento Local com D1"
+   acima) - roda o Worker de verdade, mas contra um banco D1 local, sem
+   tocar em producao. `REQUIRE_CF_ACCESS=false` no `.dev.vars` evita exigir
+   login da Cloudflare.
+2. **`npx wrangler deploy --dry-run`** - builda e valida o Worker (bindings,
+   secrets obrigatorios, rotas) sem publicar nada. O CI (`.github/workflows/deploy.yml`)
+   roda esse passo automaticamente antes do deploy real, entao um erro de
+   configuracao falha o pipeline antes de qualquer coisa ir ao ar.
+
 ## Rotas da API Worker
 
 - `GET /api/health`
 - `GET /api/dashboard?period=7d&platform=all`
 - `GET /api/leads/recent`
 - `PATCH /api/leads/:id/status`
+- `PATCH /api/leads/:id/erase`
 - `GET /api/chatwoot/conversations`
 - `GET /api/meta/sync/logs`
 - `POST /api/meta/sync?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
