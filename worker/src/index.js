@@ -1,6 +1,6 @@
 ﻿import * as Sentry from '@sentry/cloudflare';
 import { fetchMetaAdMetrics, getMetaDateRange } from './metaAds.js';
-import { getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, prepareMetricUpsert, runBatched, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
+import { eraseLead, getDashboard, getMetaSyncLogs, getRecentLeads, insertMetaSyncLog, prepareMetricUpsert, runBatched, updateLeadStatus, upsertLead, upsertMetric } from './repository.js';
 import { syncSupabaseLeads } from './supabaseLeads.js';
 import { syncChatwootRevenue } from './chatwootRevenue.js';
 import { backupD1 } from './backup.js';
@@ -33,6 +33,7 @@ const AUTHENTICATED_EMAILS = [
 const D1_BACKUP_CRON = '0 5 * * *';
 const SUPABASE_SYNC_CRON = '30 8,14,21 * * *';
 const RECONCILIATION_CRON = '0 6 * * *';
+const LOG_RETENTION_DAYS = 90;
 
 const DASHBOARD_CACHE_TTL_MS = 7000;
 const DASHBOARD_CACHE_MAX_ENTRIES = 50;
@@ -63,6 +64,7 @@ export default Sentry.withSentry(
   async scheduled(controller, env, ctx) {
     if (controller.cron === D1_BACKUP_CRON) {
       ctx.waitUntil(runD1Backup(env));
+      ctx.waitUntil(runLogRetention(env));
       return;
     }
     if (controller.cron === SUPABASE_SYNC_CRON) {
@@ -112,6 +114,12 @@ export default Sentry.withSentry(
         const id = decodeURIComponent(url.pathname.split('/')[3]);
         const body = await request.json();
         return json(await updateLeadStatus(env.DB, id, body.status), 200, corsOrigin);
+      }
+
+      if (request.method === 'PATCH' && /^\/api\/leads\/[^/]+\/erase$/.test(url.pathname)) {
+        await assertHumanAccess(request, env);
+        const id = decodeURIComponent(url.pathname.split('/')[3]);
+        return json(await eraseLead(env.DB, id), 200, corsOrigin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/chatwoot/conversations') {
@@ -299,6 +307,38 @@ async function runChatwootRevenueSync(env) {
       message: error.message || 'Erro ao sincronizar valor de venda do Chatwoot.'
     });
     await sendSyncFailureAlert(env, { source: 'chatwoot-revenue', message: error.message || 'Erro ao sincronizar valor de venda do Chatwoot.' });
+    throw error;
+  }
+}
+
+async function runLogRetention(env) {
+  const startedAt = Date.now();
+  const cutoff = `${dateOnlyDaysAgo(LOG_RETENTION_DAYS)}T00:00:00.000Z`;
+
+  try {
+    const result = await env.DB.prepare('DELETE FROM meta_sync_logs WHERE created_at < ?').bind(cutoff).run();
+    const deleted = result.meta.changes || 0;
+
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'log-retention',
+      mode: 'scheduled',
+      status: 'success',
+      synced: deleted,
+      duration_ms: Date.now() - startedAt,
+      raw_payload: { deleted, cutoff, retentionDays: LOG_RETENTION_DAYS }
+    });
+
+    return { deleted, cutoff };
+  } catch (error) {
+    await safeInsertMetaSyncLog(env.DB, {
+      source: 'log-retention',
+      mode: 'scheduled',
+      status: 'error',
+      synced: 0,
+      duration_ms: Date.now() - startedAt,
+      message: error.message || 'Erro ao limpar meta_sync_logs antigos.'
+    });
+    await sendSyncFailureAlert(env, { source: 'log-retention', message: error.message || 'Erro ao limpar meta_sync_logs antigos.' });
     throw error;
   }
 }

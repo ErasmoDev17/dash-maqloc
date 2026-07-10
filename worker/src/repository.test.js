@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { classifyChannel, mapLeadRow, normalizeLead, normalizeMetric } from './repository.js';
+import { classifyChannel, eraseLead, mapLeadRow, normalizeLead, normalizeMetric } from './repository.js';
+
+function makeDb({ changes = 1, row = null } = {}) {
+  return {
+    prepare: (sql) => ({
+      bind: (...args) => ({
+        run: async () => ({ meta: { changes } }),
+        first: async () => row
+      }),
+      _sql: sql
+    })
+  };
+}
 
 describe('normalizeLead', () => {
   it('normaliza telefone de 11 digitos adicionando o DDI 55', () => {
@@ -125,5 +137,22 @@ describe('classifyChannel', () => {
 
   it('cai para whatsapp quando nada mais bate (padrao)', () => {
     expect(classifyChannel('organico', null, {})).toBe('whatsapp');
+  });
+});
+
+describe('eraseLead', () => {
+  it('anonimiza nome/telefone/email/chatwoot_url/raw_payload e retorna o lead atualizado', async () => {
+    const anonymizedRow = { id: 'lead-1', nome: null, telefone: 'anonimizado:lead-1', email: null, chatwoot_url: null, raw_payload: '{}', origem: 'meta', status: 'convertido' };
+    const db = makeDb({ changes: 1, row: anonymizedRow });
+
+    const result = await eraseLead(db, 'lead-1');
+
+    expect(result).toEqual(anonymizedRow);
+  });
+
+  it('lanca 404 quando o lead nao existe', async () => {
+    const db = makeDb({ changes: 0 });
+
+    await expect(eraseLead(db, 'inexistente')).rejects.toMatchObject({ status: 404 });
   });
 });

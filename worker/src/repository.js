@@ -118,6 +118,36 @@ export async function updateLeadStatus(db, id, status) {
   return db.prepare('SELECT * FROM leads WHERE id = ?').bind(id).first();
 }
 
+/**
+ * Anonimiza os campos de identificacao de um lead (LGPD - direito a
+ * eliminacao), mantendo a linha para as metricas agregadas (origem,
+ * status, datas, atribuicao de campanha) nao ficarem furadas.
+ * @param {D1Database} db
+ * @param {string} id
+ */
+export async function eraseLead(db, id) {
+  const now = new Date().toISOString();
+  const result = await db
+    .prepare(`
+      UPDATE leads SET
+        nome = NULL,
+        telefone = ?,
+        email = NULL,
+        chatwoot_url = NULL,
+        raw_payload = '{}',
+        updated_at = ?
+      WHERE id = ?
+    `)
+    .bind(`anonimizado:${id}`, now, id)
+    .run();
+
+  if (!result.meta.changes) {
+    throw httpError(404, 'Lead nao encontrado.');
+  }
+
+  return db.prepare('SELECT * FROM leads WHERE id = ?').bind(id).first();
+}
+
 const BATCH_CHUNK_SIZE = 50;
 
 export function prepareLeadUpsert(db, payload) {
