@@ -1,5 +1,5 @@
 -- Habilita Row Level Security nas tabelas reais de producao do Supabase.
--- Essas tabelas sao criadas/mantidas fora deste repositorio (nao ha DDL versionado ainda).
+-- DDL dessas tabelas versionado em supabase/schema.sql (Etapa 4.5).
 --
 -- Sem nenhuma policy: os papeis anon/authenticated ficam bloqueados por padrao
 -- (nenhuma linha visivel ou gravavel via PostgREST). Apenas a service_role
