@@ -440,6 +440,9 @@ async function getChatwootConversations(env, filters = {}) {
   return { configured: true, conversations, inboxes, filters: { ...filters, ...range } };
 }
 
+/**
+ * @param {{ period?: string, startDate?: string, endDate?: string }} [filters]
+ */
 function getChatwootDateRange({ period = 'today', startDate, endDate } = {}) {
   if (period === 'custom' && startDate && endDate) {
     return { startDate, endDate, startTime: startOfDayInstant(startDate).getTime(), endTime: endOfDayInstant(endDate).getTime() };

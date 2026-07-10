@@ -1,5 +1,18 @@
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8787/api' : '/api');
 
+/**
+ * @typedef {object} RequestOptions
+ * @property {AbortSignal} [signal]
+ * @property {string} [method]
+ * @property {BodyInit} [body]
+ * @property {Record<string, string>} [headers]
+ */
+
+/**
+ * @param {string} path
+ * @param {RequestOptions} [options]
+ * @returns {Promise<any>}
+ */
 async function request(path, options = {}) {
   const { signal, ...rest } = options;
   const response = await fetch(`${API_URL}${path}`, {
@@ -19,6 +32,10 @@ async function request(path, options = {}) {
   return response.json();
 }
 
+/**
+ * @param {Record<string, string>} params - period, platform e (se period='custom') startDate/endDate.
+ * @param {AbortSignal} [signal]
+ */
 export function getDashboard(params, signal) {
   const search = new URLSearchParams(params).toString();
   return request(`/dashboard?${search}`, { signal });
@@ -28,11 +45,19 @@ export function getRecentLeads() {
   return request('/leads/recent');
 }
 
+/**
+ * @param {Record<string, string>} [params] - period, inboxId e (se period='custom') startDate/endDate.
+ * @param {AbortSignal} [signal]
+ */
 export function getChatwootConversations(params = {}, signal) {
   const search = new URLSearchParams(params).toString();
   return request(`/chatwoot/conversations${search ? `?${search}` : ''}`, { signal });
 }
 
+/**
+ * @param {string} id
+ * @param {'novo'|'atendido'|'qualificado'|'agendado'|'convertido'|'perdido'} status
+ */
 export function updateLeadStatus(id, status) {
   return request(`/leads/${id}/status`, {
     method: 'PATCH',

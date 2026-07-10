@@ -27,7 +27,7 @@ export async function getDashboard(db, filters) {
     setupWarnings: [],
     summary: calculateSummary(metrics, leads),
     evolution: buildEvolution(metrics),
-    funnel: buildFunnel(metrics, leads),
+    funnel: buildFunnel(metrics),
     acquisitionMonthly,
     acquisitionChannels,
     topAds: {
@@ -83,6 +83,10 @@ export async function insertMetaSyncLog(db, payload) {
   return log;
 }
 
+/**
+ * @param {D1Database} db
+ * @param {string|number} [limit] - Aceita string (ex.: vindo de URLSearchParams) ou number.
+ */
 export async function getMetaSyncLogs(db, limit = 25) {
   const safeLimit = Math.min(Math.max(Number(limit) || 25, 1), 100);
   const { results } = await db
@@ -399,6 +403,31 @@ export function mapLeadRow(row) {
   };
 }
 
+/**
+ * Payload de ingestao de lead. Os campos alternativos existem porque n8n,
+ * Chatwoot e o Supabase (via lead_meta_ads/lead_google_ads/lead_organico)
+ * usam nomes diferentes para o mesmo dado - ver worker/src/supabaseLeads.js
+ * para os mappers que produzem esse shape a partir de cada fonte.
+ * @typedef {object} LeadIngestPayload
+ * @property {string} [telefone] @property {string} [phone] @property {string} [whatsapp]
+ * @property {string} [phone_number] @property {string} [contactPhone] @property {string} [wa_id]
+ * @property {string} [nome] @property {string} [name] @property {string} [profile_name]
+ * @property {string} [contactName] @property {string} [contact_name]
+ * @property {string} [email]
+ * @property {string} [origem] @property {string} [source] @property {string} [utm_source]
+ * @property {string} [origem_detalhe] @property {string} [source_detail] @property {string} [platform_position]
+ * @property {string} [status]
+ * @property {string} [campanha_id] @property {string} [campaign_id] @property {{id?: string}} [campaign]
+ * @property {string} [adset_id] @property {string} [ad_group_id] @property {{id?: string}} [adset]
+ * @property {string} [ad_id] @property {{id?: string}} [ad]
+ * @property {string|number} [chatwoot_conversation_id]
+ * @property {string} [chatwoot_url]
+ * @property {boolean} [responded] @property {boolean} [respondido]
+ * @property {string} [external_id] @property {string} [message_id] @property {string|number} [chatwootMessageId]
+ * @property {string} [conversation_id] @property {string} [leadgen_id] @property {string} [wamid] @property {string|number} [id]
+ */
+
+/** @param {LeadIngestPayload} payload */
 export function normalizeLead(payload) {
   const rawPhone = String(payload.telefone || payload.phone || payload.whatsapp || payload.phone_number || payload.contactPhone || payload.wa_id || '').trim();
   const telefone = normalizePhoneBR(rawPhone);
@@ -434,6 +463,37 @@ function normalizeExternalId(value) {
   const text = String(value || '').trim();
   return text || null;
 }
+/**
+ * @typedef {object} MetricIngestPayload
+ * @property {number|string} [impressions] @property {number|string} [impressoes]
+ * @property {number|string} [clicks] @property {number|string} [cliques] @property {number|string} [clique_no_link]
+ * @property {number|string} [reach] @property {number|string} [alcance]
+ * @property {number|string} [spend] @property {number|string} [valor_usado]
+ * @property {number|string} [conversions] @property {number|string} [conversas] @property {number|string} [lead]
+ * @property {number|string} [revenue] @property {number|string} [receita]
+ * @property {number|string} [frequency] @property {number|string} [frequencia]
+ * @property {number|string} [cpc] @property {number|string} [custo_por_cliques]
+ * @property {number|string} [cpm]
+ * @property {number|string} [ctr]
+ * @property {number|string} [cost_per_result] @property {number|string} [custo_por_resultado]
+ * @property {string} [result_type] @property {string} [tipo_resultado]
+ * @property {number|string} [roas] @property {Array<{value?: number|string}>} [purchase_roas] @property {Array<{value?: number|string}>} [website_purchase_roas]
+ * @property {string} [platform] @property {string} [plataforma]
+ * @property {string} [campaign_id] @property {string} [campanha_id] @property {string} [campanha_nome] @property {string} [cliente]
+ * @property {string} [campaign_name] @property {string} [campanha]
+ * @property {{id?: string, name?: string}} [campaign]
+ * @property {string} [adset_id] @property {string} [ad_group_id] @property {string} [conjunto_id]
+ * @property {string} [adset_name] @property {string} [conjunto_de_anuncio] @property {string} [conjunto_nome]
+ * @property {{id?: string, name?: string}} [adset]
+ * @property {string} [ad_group_name] @property {string} [tipo_campanha]
+ * @property {string} [ad_id] @property {string} [anuncio_id]
+ * @property {string} [ad_name] @property {string} [anuncio_nome] @property {string} [anuncio] @property {string} [criativo_nome]
+ * @property {{id?: string, name?: string}} [ad]
+ * @property {string} [keyword]
+ * @property {string} [date] @property {string} [data_referencia] @property {string} [data_inicio]
+ */
+
+/** @param {MetricIngestPayload} payload */
 export function normalizeMetric(payload) {
   const impressions = toNumber(payload.impressions || payload.impressoes || 0);
   const clicks = toNumber(payload.clicks || payload.cliques || payload.clique_no_link || 0);

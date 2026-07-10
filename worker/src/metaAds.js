@@ -80,6 +80,9 @@ export function normalizeMetaInsight(row) {
   };
 }
 
+/**
+ * @param {{ startDate?: string, endDate?: string }} [options]
+ */
 export function getMetaDateRange({ startDate, endDate } = {}) {
   const since = normalizeDateOnly(startDate) || dateOnlyDaysAgo(1);
   const until = normalizeDateOnly(endDate) || todayDateOnly();

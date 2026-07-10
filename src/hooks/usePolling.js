@@ -1,5 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 
+/**
+ * @typedef {object} UsePollingOptions
+ * @property {boolean} [enabled] - Se falso, o polling fica pausado (default: true).
+ * @property {number} intervalMs - Intervalo entre chamadas, em milissegundos.
+ * @property {any[]} [deps] - Dependencias que reiniciam o polling quando mudam.
+ * @property {(prev: any, next: any) => boolean} [isSameData] - Quando retorna
+ *   true, o novo resultado e descartado (sem re-render) - usado para evitar
+ *   atualizar a tela quando os dados nao mudaram de fato (ver Etapa 3.5).
+ */
+
+/**
+ * @param {(signal: AbortSignal) => Promise<any>} fetchFn
+ * @param {UsePollingOptions} options
+ */
 export function usePolling(fetchFn, { enabled = true, intervalMs, deps = [], isSameData }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);

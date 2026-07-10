@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 
+/**
+ * Tema persistido em localStorage, com toggle das classes dark/light no <html>.
+ * @returns {[string, import('react').Dispatch<import('react').SetStateAction<string>>]}
+ */
 export function useTheme() {
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
 

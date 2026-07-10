@@ -1,5 +1,14 @@
 import { memo } from 'react';
 
+/**
+ * @param {object} props
+ * @param {import('react').ReactNode} props.title
+ * @param {import('react').ReactNode} props.description
+ * @param {import('react').ReactNode} [props.icon] - Icone opcional antes do titulo.
+ * @param {import('react').ReactNode} [props.headerExtra] - Conteudo extra no cabecalho (ex.: busca, indicador).
+ * @param {boolean} [props.stackOnMobile] - Empilha o cabecalho em telas pequenas (default: false).
+ * @param {import('react').ReactNode} props.children
+ */
 function TableCardComponent({ title, description, icon, headerExtra, stackOnMobile = false, children }) {
   const headerCls = stackOnMobile
     ? 'flex flex-col gap-3 border-b border-[var(--color-border)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5'

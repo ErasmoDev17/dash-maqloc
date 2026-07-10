@@ -162,6 +162,24 @@ async function syncSupabaseMetrics(env, { startDate, endDate }) {
   return { synced: totalSaved, fetched: totalFetched, tables: summary };
 }
 
+/**
+ * Linha real da tabela metricas_google_ads no Supabase (ver supabase/schema.sql).
+ * Os campos em ingles (impressions, reach, clicks, spend, cost, conversions,
+ * frequency) nao existem na tabela real hoje - sao fallbacks defensivos do
+ * codigo, mantidos aqui para o typecheck refletir o que a funcao de fato aceita.
+ * @typedef {object} SupabaseGoogleMetricRow
+ * @property {number} id @property {string} created_at
+ * @property {string} [data_referencia] @property {string} [data_inicio] @property {string} [data_fim]
+ * @property {string} [periodo_rotulo] @property {string} [tipo_periodo]
+ * @property {string} [account_name] @property {string} [tipo_campanha] @property {string} [campanha_name]
+ * @property {number} [valor_usado] @property {number} [cliques] @property {number} [conversoes]
+ * @property {number} [custo_por_conversoes] @property {string} [taxa_conversao] @property {number} [custo_por_cliques]
+ * @property {string} [id_conta] @property {number} [impressoes] @property {number} [alcance] @property {number} [frequencia]
+ * @property {number} [impressions] @property {number} [reach] @property {number} [clicks]
+ * @property {number} [spend] @property {number} [cost] @property {number} [conversions] @property {number} [frequency]
+ */
+
+/** @param {SupabaseGoogleMetricRow} row */
 export function mapGoogleMetric(row) {
   const impressions = toNumber(row.impressoes || row.impressions);
   const reach = toNumber(row.alcance || row.reach);
@@ -203,6 +221,17 @@ export function mapGoogleMetric(row) {
   };
 }
 
+/**
+ * Linha real da tabela lead_meta_ads no Supabase (ver supabase/schema.sql).
+ * @typedef {object} SupabaseMetaLeadRow
+ * @property {number} id @property {string} created_at
+ * @property {string} [campanha] @property {string} [conjunto_de_anuncio] @property {string} [ctwaclid]
+ * @property {number} [source_id] @property {string} [nome] @property {string} [telefone]
+ * @property {string} [mensagem_do_lead] @property {string} [link_whatsapp] @property {string} [titulo]
+ * @property {string} [tipo_de_anuncio]
+ */
+
+/** @param {SupabaseMetaLeadRow} row */
 export function mapMetaLead(row) {
   return {
     ...row,
@@ -225,6 +254,19 @@ export function mapMetaLead(row) {
   };
 }
 
+/**
+ * Linha real da tabela lead_google_ads no Supabase (ver supabase/schema.sql).
+ * utm_campaing (sic) e o nome real da coluna; utm_campaign e um fallback
+ * defensivo que nao existe na tabela hoje.
+ * @typedef {object} SupabaseGoogleLeadRow
+ * @property {number} id @property {string} created_at
+ * @property {string} [nome] @property {string} [telefone] @property {string} [cidade] @property {string} [estado]
+ * @property {string} [utm_campaing] @property {string} [utm_campaign] @property {string} [utm_source]
+ * @property {string} [utm_medium] @property {string} [utm_content] @property {string} [utm_term]
+ * @property {string} [date_time]
+ */
+
+/** @param {SupabaseGoogleLeadRow} row */
 export function mapGoogleLead(row) {
   const location = [row.cidade, row.estado].filter(Boolean).join(' / ');
   const campaign = cleanUtm(row.utm_campaing || row.utm_campaign);
@@ -259,6 +301,17 @@ function cleanUtm(value) {
   return text;
 }
 
+/**
+ * Linha real da tabela lead_organico no Supabase (ver supabase/schema.sql).
+ * souce/souceApp/conversionSouce (sic) sao os nomes reais das colunas.
+ * @typedef {object} SupabaseOrganicLeadRow
+ * @property {number} id @property {string} created_at
+ * @property {string} [nome] @property {string} [telefone] @property {string} [data]
+ * @property {string} [souce] @property {string} [souceApp] @property {string} [conversionSouce]
+ * @property {number} [chatwootConversationId] @property {number} [chatwootMessageId] @property {string} [session_id]
+ */
+
+/** @param {SupabaseOrganicLeadRow} row */
 export function mapOrganicLead(row) {
   return {
     ...row,
