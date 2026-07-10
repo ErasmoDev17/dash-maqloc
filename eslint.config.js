@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', '.wrangler/**']
+    ignores: ['dist/**', 'node_modules/**', '.wrangler/**', 'google-ads-script/**']
   },
   {
     files: ['src/**/*.{js,jsx}', 'server/**/*.js', 'worker/**/*.js', 'shared/**/*.js'],
