@@ -170,9 +170,11 @@ export default function App() {
   ], [summary]);
   const leadKpis = useMemo(() => [
     { label: 'Conversas Iniciadas', value: formatNumber(summary.metaConversations), detail: `Eventos ${platformFullLabel}`, tone: 'green'  },
-    { label: `Leads ${platformShortLabel}`, value: formatNumber(summary.metaLeads), detail: `Leads atribuidos ${platformShortLabel}`, tone: 'blue'   },
+    activeView === 'meta'
+      ? { label: 'Custo por Conversas', value: formatCurrency(summary.metaConversations ? summary.spend / summary.metaConversations : 0), detail: 'Valor usado / conversas', tone: 'blue' }
+      : { label: `Leads ${platformShortLabel}`, value: formatNumber(summary.metaLeads), detail: `Leads atribuidos ${platformShortLabel}`, tone: 'blue' },
     { label: 'Leads Chatwoot',      value: formatNumber(summary.leadsChatwoot),     detail: 'Contatos reais',        tone: 'yellow' }
-  ], [summary, platformFullLabel, platformShortLabel]);
+  ], [summary, platformFullLabel, platformShortLabel, activeView]);
   const financialKpis = useMemo(() => [
     { label: 'Valor Usado', value: formatCurrency(summary.spend),    detail: 'Total gasto em anuncios', tone: 'red'    },
     { label: `ROAS ${platformShortLabel}`, value: formatRatio(summary.roasMeta), detail: `Retorno atribuido ${platformShortLabel}`, tone: 'blue'   },
