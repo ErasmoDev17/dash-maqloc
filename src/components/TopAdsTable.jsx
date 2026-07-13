@@ -5,13 +5,13 @@ import { TableCard } from './TableCard.jsx';
 function TopAdsTableComponent({ title, platform, rows }) {
   const isGoogle = platform === 'google';
   const cols = isGoogle
-    ? ['Campanha', 'Objetivo de Campanha', 'Grupo de Anuncio', 'Anuncio', 'Palavra-Chave', 'Conversas']
+    ? ['Campanha', 'Grupo de Anuncio', 'Anuncio', 'Palavra-Chave', 'Conversas']
     : ['Campanha', 'Conjunto', 'Anuncio', 'Impressoes', 'Alcance', 'Cliques', 'Custo por Cliques', 'Conversas', 'Custo por Conversas'];
 
   return (
     <TableCard
       title={title}
-      description={isGoogle ? 'Campanha, objetivo, grupo, anuncio e palavra-chave' : 'Campanha, conjunto e anuncio'}
+      description={isGoogle ? 'Campanha, grupo, anuncio e palavra-chave' : 'Campanha, conjunto e anuncio'}
       headerExtra={<span className="h-2.5 w-2.5 rounded-full" style={{ background: isGoogle ? '#4A90D9' : '#F97316' }} />}
     >
       <div className="overflow-x-auto">
@@ -37,7 +37,6 @@ function TopAdsTableComponent({ title, platform, rows }) {
                 {isGoogle ? (
                   <>
                     <td className="max-w-52 px-5 py-3 text-[13px] font-medium text-[var(--color-text-primary)]">{row.campaign}</td>
-                    <td className="max-w-44 px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{row.objective || '-'}</td>
                     <td className="max-w-44 px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{row.group}</td>
                     <td className="max-w-44 px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{row.ad}</td>
                     <td className="max-w-44 px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{row.keyword}</td>

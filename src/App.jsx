@@ -118,22 +118,22 @@ export default function App() {
     { enabled: activeView === 'crm', intervalMs: 30000, deps: [activeView, crmInboxId, crmPeriod, crmCustomRange, refreshKey] }
   );
 
-  const metaChatwoot = usePolling(
+  const adsChatwoot = usePolling(
     (signal) => getChatwootConversations(
       { period, ...(period === 'custom' ? customRange : {}) },
       signal
     ),
-    { enabled: activeView === 'meta', intervalMs: 30000, deps: [activeView, period, customRange, refreshKey] }
+    { enabled: activeView === 'meta' || activeView === 'google', intervalMs: 30000, deps: [activeView, period, customRange, refreshKey] }
   );
 
   const chatwootUrlByPhone = useMemo(() => {
     const map = {};
-    for (const conversation of metaChatwoot.data?.conversations || []) {
+    for (const conversation of adsChatwoot.data?.conversations || []) {
       const key = phoneKeyBR(conversation.contactPhone);
       if (key && conversation.url && !map[key]) map[key] = conversation.url;
     }
     return map;
-  }, [metaChatwoot.data]);
+  }, [adsChatwoot.data]);
 
   const data = dashboard.data;
   const crmData = crm.data;
@@ -348,7 +348,7 @@ export default function App() {
             {activeView === 'dashboard' && <DashboardView data={data} />}
 
             {(activeView === 'meta' || activeView === 'google') && (
-              <AdsView activeView={activeView} trafficKpis={trafficKpis} leadKpis={leadKpis} financialKpis={financialKpis} data={data} chatwootUrlByPhone={activeView === 'meta' ? chatwootUrlByPhone : undefined} />
+              <AdsView activeView={activeView} trafficKpis={trafficKpis} leadKpis={leadKpis} financialKpis={financialKpis} data={data} chatwootUrlByPhone={chatwootUrlByPhone} />
             )}
 
             {activeView === 'crm' && (
