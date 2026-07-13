@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Search,
   Settings2,
+  Sprout,
   Sun
 } from 'lucide-react';
 import { getChatwootConversations, getDashboard, syncMetaAds, syncSupabaseLeads } from './services/api.js';
@@ -18,12 +19,14 @@ import { usePolling } from './hooks/usePolling.js';
 
 const DashboardView = lazy(() => import('./views/DashboardView.jsx'));
 const AdsView = lazy(() => import('./views/AdsView.jsx'));
+const OrganicView = lazy(() => import('./views/OrganicView.jsx'));
 const CrmView = lazy(() => import('./components/CrmView.jsx').then((m) => ({ default: m.CrmView })));
 
 const menu = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
   { id: 'meta', label: 'Meta Ads', icon: Megaphone },
   { id: 'google', label: 'Google Ads', icon: Search },
+  { id: 'organico', label: 'Leads Orgânicos', icon: Sprout },
   { id: 'crm', label: 'CRM', icon: MessagesSquare }
 ];
 
@@ -31,6 +34,7 @@ const pages = {
   dashboard: { title: 'Campanhas e Contatos Maqloc', subtitle: 'Visão Geral', platform: 'all' },
   meta:      { title: 'Meta Ads', subtitle: 'Leads e Métricas', platform: 'meta' },
   google:    { title: 'Google Ads', subtitle: 'Leads e Métricas', platform: 'google' },
+  organico:  { title: 'Leads Orgânicos', subtitle: 'WhatsApp direto e bio do Instagram', platform: 'organico' },
   crm:       { title: 'CRM', subtitle: 'Atendimento centralizado no Chatwoot', platform: null }
 };
 
@@ -123,7 +127,7 @@ export default function App() {
       { period, ...(period === 'custom' ? customRange : {}) },
       signal
     ),
-    { enabled: activeView === 'meta' || activeView === 'google', intervalMs: 30000, deps: [activeView, period, customRange, refreshKey] }
+    { enabled: activeView === 'meta' || activeView === 'google' || activeView === 'organico', intervalMs: 30000, deps: [activeView, period, customRange, refreshKey] }
   );
 
   const chatwootUrlByPhone = useMemo(() => {
@@ -191,6 +195,11 @@ export default function App() {
     { label: 'Custo por Conversas', value: formatCurrency(summary.metaConversations ? summary.spend / summary.metaConversations : 0), detail: 'Valor usado / conversas', tone: 'blue' },
     { label: 'Leads Chatwoot',      value: formatNumber(summary.leadsChatwoot),     detail: 'Contatos reais',        tone: 'yellow' }
   ], [summary, platformFullLabel]);
+  const organicKpis = useMemo(() => [
+    { label: 'Contatos Unicos', value: formatNumber(summary.leadsChatwoot), detail: 'Telefones distintos no periodo', tone: 'green'  },
+    { label: 'Convertidos',     value: formatNumber((data?.leads || []).filter((lead) => lead.status === 'convertido').length), detail: 'Leads com status convertido', tone: 'blue'   },
+    { label: 'Receita',         value: formatCurrency(summary.revenue),    detail: 'Valor de venda fechado no Chatwoot', tone: 'yellow' }
+  ], [summary, data]);
   const financialKpis = useMemo(() => [
     { label: 'Valor Usado', value: formatCurrency(summary.spend),    detail: 'Total gasto em anuncios', tone: 'red'    },
     { label: `ROAS ${platformShortLabel}`, value: formatRatio(summary.roasMeta), detail: `Retorno atribuido ${platformShortLabel}`, tone: 'blue'   },
@@ -349,6 +358,10 @@ export default function App() {
 
             {(activeView === 'meta' || activeView === 'google') && (
               <AdsView activeView={activeView} trafficKpis={trafficKpis} leadKpis={leadKpis} financialKpis={financialKpis} data={data} chatwootUrlByPhone={chatwootUrlByPhone} />
+            )}
+
+            {activeView === 'organico' && (
+              <OrganicView kpis={organicKpis} data={data} chatwootUrlByPhone={chatwootUrlByPhone} />
             )}
 
             {activeView === 'crm' && (
