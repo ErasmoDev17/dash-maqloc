@@ -161,10 +161,11 @@ export default function App() {
   const platformFullLabel = activeView === 'google' ? 'Google Ads' : 'Meta Ads';
   const trafficKpis = useMemo(() => [
     { label: 'Impressoes', value: formatNumber(summary.impressions), detail: 'Total de impressoes',  tone: 'green'  },
-    { label: 'CTR',        value: formatPercent(summary.ctr),        detail: 'Cliques / impressoes', tone: 'blue'   },
+    { label: 'Alcance',    value: formatNumber(summary.reach),       detail: 'Pessoas alcancadas',   tone: 'green'  },
+    { label: 'Cliques',    value: formatNumber(summary.clicks),      detail: 'Total de cliques',     tone: 'blue'   },
     { label: 'CPC',        value: formatCurrency(summary.cpc),       detail: 'Custo por clique',     tone: 'yellow' },
     { label: 'CPM',        value: formatCurrency(summary.cpm),       detail: 'Custo por mil',        tone: 'red'    },
-    { label: 'Alcance',    value: formatNumber(summary.reach),       detail: 'Pessoas alcancadas',   tone: 'green'  },
+    { label: 'CTR',        value: formatPercent(summary.ctr),        detail: 'Cliques / impressoes', tone: 'blue'   },
     { label: 'Frequencia', value: `${formatRatio(summary.frequency)}x`, detail: 'Impressoes / alcance', tone: 'blue' }
   ], [summary]);
   const leadKpis = useMemo(() => [
