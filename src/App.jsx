@@ -34,7 +34,7 @@ const pages = {
   dashboard: { title: 'Campanhas e Contatos Maqloc', subtitle: 'Visão Geral', platform: 'all' },
   meta:      { title: 'Meta Ads', subtitle: 'Leads e Métricas', platform: 'meta' },
   google:    { title: 'Google Ads', subtitle: 'Leads e Métricas', platform: 'google' },
-  organico:  { title: 'Leads Orgânicos', subtitle: 'WhatsApp direto e bio do Instagram', platform: 'organico' },
+  organico:  { title: 'Leads Orgânicos', subtitle: 'Contatos Whatsapp', platform: 'organico' },
   crm:       { title: 'CRM', subtitle: 'Atendimento centralizado no Chatwoot', platform: null }
 };
 
@@ -198,6 +198,7 @@ export default function App() {
   const organicKpis = useMemo(() => [
     { label: 'Contatos Unicos', value: formatNumber(summary.leadsChatwoot), detail: 'Telefones distintos no periodo', tone: 'green'  },
     { label: 'Convertidos',     value: formatNumber((data?.leads || []).filter((lead) => lead.status === 'convertido').length), detail: 'Leads com status convertido', tone: 'blue'   },
+    { label: 'Perdidos',        value: formatNumber((data?.leads || []).filter((lead) => lead.status === 'perdido').length), detail: 'Leads com status perdido', tone: 'red'    },
     { label: 'Receita',         value: formatCurrency(summary.revenue),    detail: 'Valor de venda fechado no Chatwoot', tone: 'yellow' }
   ], [summary, data]);
   const financialKpis = useMemo(() => [
