@@ -9,10 +9,10 @@ const toneMap = {
 
 const CIRCUMFERENCE = 100.53;
 
-function DonutRing({ color, track, pct = 0.72 }) {
+function DonutRing({ color, track, pct = 0.72, size = 40 }) {
   const offset = (1 - pct) * CIRCUMFERENCE;
   return (
-    <svg width="40" height="40" viewBox="0 0 40 40" className="shrink-0">
+    <svg width={size} height={size} viewBox="0 0 40 40" className="shrink-0">
       <circle cx="20" cy="20" r="16" fill="none" stroke={track} strokeWidth="4" />
       <circle
         cx="20" cy="20" r="16"
@@ -28,20 +28,20 @@ function DonutRing({ color, track, pct = 0.72 }) {
   );
 }
 
-function KpiCardComponent({ label, value, detail, tone }) {
+function KpiCardComponent({ label, value, detail, tone, compact = false }) {
   const { color, track } = toneMap[tone] || toneMap.blue;
 
   return (
     <article
-      className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-3 transition-colors hover:bg-[var(--color-bg-elevated)] sm:p-4"
+      className={`rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] transition-colors hover:bg-[var(--color-bg-elevated)] ${compact ? 'p-2.5 sm:p-3' : 'p-3 sm:p-4'}`}
       style={{ boxShadow: 'var(--shadow-card)' }}
     >
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-[12px] uppercase tracking-[0.04em] text-[var(--color-text-muted)] sm:text-[13px]">{label}</p>
-        <DonutRing color={color} track={track} />
+      <div className={`flex items-center justify-between ${compact ? 'mb-1.5' : 'mb-3'}`}>
+        <p className={`uppercase tracking-[0.04em] text-[var(--color-text-muted)] ${compact ? 'text-[11px]' : 'text-[12px] sm:text-[13px]'}`}>{label}</p>
+        <DonutRing color={color} track={track} size={compact ? 28 : 40} />
       </div>
-      <strong className="block text-[22px] font-semibold leading-tight text-[var(--color-text-primary)] sm:text-[26px]">{value}</strong>
-      <span className="mt-1 block text-[11px] text-[var(--color-text-faint)] sm:text-[12px]">{detail}</span>
+      <strong className={`block font-semibold leading-tight text-[var(--color-text-primary)] ${compact ? 'text-[18px] sm:text-[20px]' : 'text-[22px] sm:text-[26px]'}`}>{value}</strong>
+      <span className={`mt-1 block text-[var(--color-text-faint)] ${compact ? 'text-[10px] sm:text-[11px]' : 'text-[11px] sm:text-[12px]'}`}>{detail}</span>
     </article>
   );
 }
