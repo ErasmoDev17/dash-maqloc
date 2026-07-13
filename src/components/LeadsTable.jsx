@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { safeExternalUrl } from '../utils/url.js';
+import { phoneKeyBR } from '../utils/phone.js';
 import { LEAD_STATUS_CLASSES } from '../../shared/constants.js';
 import { TableCard } from './TableCard.jsx';
 import { Pagination } from './Pagination.jsx';
@@ -9,7 +10,7 @@ import { updateLeadStatus } from '../services/api.js';
 const PAGE_SIZE = 25;
 const LEAD_STATUS_OPTIONS = Object.keys(LEAD_STATUS_CLASSES);
 
-function LeadsTableComponent({ title, description, rows }) {
+function LeadsTableComponent({ title, description, rows, chatwootUrlByPhone }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [overrides, setOverrides] = useState({});
   const [savingIds, setSavingIds] = useState(() => new Set());
@@ -56,7 +57,8 @@ function LeadsTableComponent({ title, description, rows }) {
               </tr>
             )}
             {paginated.map((lead) => {
-              const url = safeExternalUrl(lead.chatwoot_url);
+              const chatwootUrl = chatwootUrlByPhone ? chatwootUrlByPhone[phoneKeyBR(lead.telefone)] : null;
+              const url = safeExternalUrl(chatwootUrl || lead.chatwoot_url);
               const status = overrides[lead.id] ?? lead.status ?? 'novo';
               const saving = savingIds.has(lead.id);
               const hasError = errorIds.has(lead.id);

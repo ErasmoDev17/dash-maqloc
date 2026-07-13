@@ -2,7 +2,7 @@ import { KpiCard } from '../components/KpiCard.jsx';
 import { LeadsTable } from '../components/LeadsTable.jsx';
 import { TopAdsTable } from '../components/TopAdsTable.jsx';
 
-export default function AdsView({ activeView, trafficKpis, leadKpis, financialKpis, data }) {
+export default function AdsView({ activeView, trafficKpis, leadKpis, financialKpis, data, chatwootUrlByPhone }) {
   const platformLabel = activeView === 'meta' ? 'Meta Ads' : 'Google Ads';
 
   return (
@@ -12,6 +12,7 @@ export default function AdsView({ activeView, trafficKpis, leadKpis, financialKp
         title={`Leads ${platformLabel}`}
         description="Contatos capturados no periodo selecionado"
         rows={data?.leads || []}
+        chatwootUrlByPhone={chatwootUrlByPhone}
       />
       <TopAdsTable
         title={`Top 10 ${platformLabel}`}

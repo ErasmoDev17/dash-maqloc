@@ -10,6 +10,7 @@ import {
   Sun
 } from 'lucide-react';
 import { getChatwootConversations, getDashboard, syncMetaAds, syncSupabaseLeads } from './services/api.js';
+import { phoneKeyBR } from './utils/phone.js';
 import { formatCurrency, formatNumber, formatPercent, formatRatio } from './utils/formatters.js';
 import { dateOnlyDaysAgo, todayDateOnly } from '../shared/date.js';
 import { useTheme } from './hooks/useTheme.js';
@@ -116,6 +117,23 @@ export default function App() {
     ),
     { enabled: activeView === 'crm', intervalMs: 30000, deps: [activeView, crmInboxId, crmPeriod, crmCustomRange, refreshKey] }
   );
+
+  const metaChatwoot = usePolling(
+    (signal) => getChatwootConversations(
+      { period, ...(period === 'custom' ? customRange : {}) },
+      signal
+    ),
+    { enabled: activeView === 'meta', intervalMs: 30000, deps: [activeView, period, customRange, refreshKey] }
+  );
+
+  const chatwootUrlByPhone = useMemo(() => {
+    const map = {};
+    for (const conversation of metaChatwoot.data?.conversations || []) {
+      const key = phoneKeyBR(conversation.contactPhone);
+      if (key && conversation.url && !map[key]) map[key] = conversation.url;
+    }
+    return map;
+  }, [metaChatwoot.data]);
 
   const data = dashboard.data;
   const crmData = crm.data;
@@ -332,7 +350,7 @@ export default function App() {
             {activeView === 'dashboard' && <DashboardView data={data} />}
 
             {(activeView === 'meta' || activeView === 'google') && (
-              <AdsView activeView={activeView} trafficKpis={trafficKpis} leadKpis={leadKpis} financialKpis={financialKpis} data={data} />
+              <AdsView activeView={activeView} trafficKpis={trafficKpis} leadKpis={leadKpis} financialKpis={financialKpis} data={data} chatwootUrlByPhone={activeView === 'meta' ? chatwootUrlByPhone : undefined} />
             )}
 
             {activeView === 'crm' && (

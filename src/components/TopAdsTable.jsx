@@ -1,12 +1,12 @@
 import { memo } from 'react';
-import { formatCurrency, formatNumber, formatPercent, formatRatio } from '../utils/formatters.js';
+import { formatCurrency, formatNumber } from '../utils/formatters.js';
 import { TableCard } from './TableCard.jsx';
 
 function TopAdsTableComponent({ title, platform, rows }) {
   const isGoogle = platform === 'google';
   const cols = isGoogle
     ? ['Campanha', 'Objetivo de Campanha', 'Grupo de Anuncio', 'Anuncio', 'Palavra-Chave', 'Conversas']
-    : ['Campanha', 'Conjunto', 'Anuncio', 'CTR', 'CPC', 'CPL', 'Conversas', 'ROAS'];
+    : ['Campanha', 'Conjunto', 'Anuncio', 'Impressoes', 'Alcance', 'Cliques', 'Custo por Cliques', 'Conversas', 'Custo por Conversas'];
 
   return (
     <TableCard
@@ -48,11 +48,12 @@ function TopAdsTableComponent({ title, platform, rows }) {
                     <td className="max-w-52 px-5 py-3 text-[13px] font-medium text-[var(--color-text-primary)]">{row.campaign}</td>
                     <td className="max-w-44 px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{row.group}</td>
                     <td className="max-w-44 px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{row.ad}</td>
-                    <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatPercent(row.ctr)}</td>
+                    <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatNumber(row.impressions)}</td>
+                    <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatNumber(row.reach)}</td>
+                    <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatNumber(row.clicks)}</td>
                     <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatCurrency(row.cpc)}</td>
-                    <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatCurrency(row.cpl)}</td>
                     <td className="px-5 py-3 text-[13px] font-medium text-[var(--color-text-primary)]">{formatNumber(row.conversations)}</td>
-                    <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatRatio(row.roas)}</td>
+                    <td className="px-5 py-3 text-[13px] text-[var(--color-text-muted)]">{formatCurrency(row.cpl)}</td>
                   </>
                 )}
               </tr>
