@@ -9,6 +9,7 @@ import { reconcileSupabaseD1 } from './reconciliation.js';
 import { fetchWithRetry } from './fetchWithRetry.js';
 import { leadIngestSchema, metricIngestSchema, readValidatedJson } from './validation.js';
 import { dateOnlyDaysAgo, endOfDayInstant, startOfDayInstant, todayDateOnly } from '../../shared/date.js';
+import { phoneKeyBR } from '../../shared/phone.js';
 import { httpError } from './utils.js';
 
 const REQUIRED_SECRETS = [
@@ -39,7 +40,42 @@ const DASHBOARD_CACHE_TTL_MS = 7000;
 const DASHBOARD_CACHE_MAX_ENTRIES = 50;
 const dashboardCache = new Map();
 
-async function getCachedDashboard(db, filters) {
+const CHATWOOT_PHONES_TTL_MS = 60000;
+let chatwootPhonesCache = { keys: null, expiresAt: 0 };
+
+/**
+ * Busca (com cache de 60s) as chaves de telefone (phoneKeyBR) dos contatos
+ * das conversas do Chatwoot, usadas no funil de leads por canal. Retorna
+ * null quando o Chatwoot nao esta configurado ou indisponivel.
+ */
+async function getChatwootPhoneKeys(env) {
+  if (!env.CHATWOOT_BASE_URL || !env.CHATWOOT_ACCOUNT_ID || !env.CHATWOOT_API_ACCESS_TOKEN) return null;
+
+  const now = Date.now();
+  if (chatwootPhonesCache.expiresAt > now) return chatwootPhonesCache.keys;
+
+  try {
+    const headers = { api_access_token: env.CHATWOOT_API_ACCESS_TOKEN };
+    const base = `${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}`;
+    const [openRaw, resolvedRaw] = await Promise.all([
+      fetchAllPages(buildChatwootConversationUrl(base, 'open'), headers, 12),
+      fetchAllPages(buildChatwootConversationUrl(base, 'resolved'), headers, 12)
+    ]);
+
+    const keys = new Set();
+    for (const conversation of [...(openRaw || []), ...(resolvedRaw || [])]) {
+      const key = phoneKeyBR(conversation.meta?.sender?.phone_number);
+      if (key) keys.add(key);
+    }
+
+    chatwootPhonesCache = { keys, expiresAt: now + CHATWOOT_PHONES_TTL_MS };
+    return keys;
+  } catch (_) {
+    return chatwootPhonesCache.keys;
+  }
+}
+
+async function getCachedDashboard(db, filters, chatwootPhoneKeys = null) {
   const key = JSON.stringify(filters);
   const cached = dashboardCache.get(key);
   const now = Date.now();
@@ -48,7 +84,7 @@ async function getCachedDashboard(db, filters) {
     return cached.data;
   }
 
-  const data = await getDashboard(db, filters);
+  const data = await getDashboard(db, filters, chatwootPhoneKeys);
 
   if (dashboardCache.size >= DASHBOARD_CACHE_MAX_ENTRIES) {
     dashboardCache.clear();
@@ -101,7 +137,7 @@ export default Sentry.withSentry(
           startDate: url.searchParams.get('startDate'),
           endDate: url.searchParams.get('endDate')
         };
-        return json(await getCachedDashboard(env.DB, filters), 200, corsOrigin);
+        return json(await getCachedDashboard(env.DB, filters, await getChatwootPhoneKeys(env)), 200, corsOrigin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/leads/recent') {

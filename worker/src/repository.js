@@ -1,6 +1,7 @@
 import {
   buildEvolution,
   buildFunnel,
+  buildLeadFunnel,
   buildTopAds,
   calculateSummary,
   getActionValue,
@@ -12,7 +13,7 @@ import { httpError, toNumber } from './utils.js';
 import { LEAD_STATUSES, normalizePhoneBR } from './constants.js';
 import { CHANNEL_COLORS, CHANNEL_LABELS } from '../../shared/constants.js';
 
-export async function getDashboard(db, filters) {
+export async function getDashboard(db, filters, chatwootPhoneKeys = null) {
   const range = getDateRange(filters);
   const [metrics, leads, acquisitionMonthly, acquisitionChannels] = await Promise.all([
     findMetrics(db, filters.platform, range),
@@ -34,6 +35,7 @@ export async function getDashboard(db, filters) {
       meta: buildTopAds(metrics, 'meta'),
       google: buildTopAds(metrics, 'google')
     },
+    leadFunnel: buildLeadFunnel(leads, chatwootPhoneKeys),
     recentLeads: leads.slice(0, 8),
     organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25),
     leads: leads.slice(0, 100)

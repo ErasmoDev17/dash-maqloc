@@ -1,4 +1,5 @@
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
+import { phoneKeyBR } from '../../shared/phone.js';
 import { getActionValue, toNumber } from './utils.js';
 import { META_CONVERSATION_ACTION_TYPES, META_LEAD_ACTION_TYPES } from './constants.js';
 
@@ -180,6 +181,33 @@ function summarizeFunnelPlatform(metrics, platform) {
       },
       { impressions: 0, reach: 0, clicks: 0, conversations: 0, spend: 0 }
     );
+}
+
+const FUNNEL_IN_SERVICE_STATUSES = ['atendido', 'qualificado', 'agendado'];
+const FUNNEL_CHANNELS = ['meta', 'google', 'whatsapp', 'instagram', 'site'];
+
+/**
+ * Funil de leads por canal de entrada: quantos chegaram, quantos iniciaram
+ * conversa no Chatwoot (telefone casado), quantos estao em atendimento
+ * (atendido/qualificado/agendado) e quantos fecharam (convertido).
+ * @param {Array<{ channel?: string, telefone?: string, status?: string }>} leads
+ * @param {Set<string>|null} chatwootPhoneKeys chaves de telefone (phoneKeyBR) das conversas do Chatwoot
+ */
+export function buildLeadFunnel(leads, chatwootPhoneKeys = null) {
+  const byChannel = new Map(FUNNEL_CHANNELS.map((channel) => [
+    channel,
+    { channel, arrived: 0, started: 0, inService: 0, closed: 0 }
+  ]));
+
+  for (const lead of leads) {
+    const row = byChannel.get(lead.channel) || byChannel.get('whatsapp');
+    row.arrived += 1;
+    if (chatwootPhoneKeys && chatwootPhoneKeys.has(phoneKeyBR(lead.telefone))) row.started += 1;
+    if (FUNNEL_IN_SERVICE_STATUSES.includes(lead.status)) row.inService += 1;
+    if (lead.status === 'convertido') row.closed += 1;
+  }
+
+  return [...byChannel.values()];
 }
 
 export function buildTopAds(metrics, platform) {

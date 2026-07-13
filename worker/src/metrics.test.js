@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildEvolution, buildFunnel, buildTopAds, calculateSummary, getActionValue, getDateRange } from './metrics.js';
+import { buildEvolution, buildFunnel, buildLeadFunnel, buildTopAds, calculateSummary, getActionValue, getDateRange } from './metrics.js';
+import { phoneKeyBR } from '../../shared/phone.js';
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
 
 describe('getDateRange', () => {
@@ -197,5 +198,47 @@ describe('buildTopAds', () => {
     expect(topAds).toHaveLength(2);
     expect(topAds[0].campaign).toBe('B');
     expect(topAds[0].cpl).toBe(10);
+  });
+});
+
+describe('buildLeadFunnel', () => {
+  it('conta chegaram/em atendimento/fechados por canal', () => {
+    const leads = [
+      { channel: 'meta', telefone: '5511987654321', status: 'novo' },
+      { channel: 'meta', telefone: '5511987654322', status: 'atendido' },
+      { channel: 'google', telefone: '5511987654323', status: 'convertido' },
+      { channel: 'whatsapp', telefone: '5511987654324', status: 'qualificado' },
+      { channel: 'instagram', telefone: '5511987654325', status: 'agendado' }
+    ];
+    const funnel = buildLeadFunnel(leads);
+    const meta = funnel.find((row) => row.channel === 'meta');
+    const google = funnel.find((row) => row.channel === 'google');
+    const whatsapp = funnel.find((row) => row.channel === 'whatsapp');
+    const instagram = funnel.find((row) => row.channel === 'instagram');
+
+    expect(meta).toEqual({ channel: 'meta', arrived: 2, started: 0, inService: 1, closed: 0 });
+    expect(google.closed).toBe(1);
+    expect(whatsapp.inService).toBe(1);
+    expect(instagram.inService).toBe(1);
+  });
+
+  it('conta iniciaram conversa casando o telefone com o Chatwoot, ignorando o nono digito', () => {
+    const leads = [
+      { channel: 'meta', telefone: '558898738529', status: 'novo' },
+      { channel: 'meta', telefone: '5511987654321', status: 'novo' }
+    ];
+    const chatwootPhoneKeys = new Set([phoneKeyBR('+5588998738529')]);
+    const funnel = buildLeadFunnel(leads, chatwootPhoneKeys);
+    const meta = funnel.find((row) => row.channel === 'meta');
+
+    expect(meta.arrived).toBe(2);
+    expect(meta.started).toBe(1);
+  });
+
+  it('classifica canal desconhecido como whatsapp', () => {
+    const funnel = buildLeadFunnel([{ channel: 'outro', telefone: '5511987654321', status: 'novo' }]);
+    const whatsapp = funnel.find((row) => row.channel === 'whatsapp');
+
+    expect(whatsapp.arrived).toBe(1);
   });
 });

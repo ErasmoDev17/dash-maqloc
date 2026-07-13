@@ -11,7 +11,7 @@ import {
   Sun
 } from 'lucide-react';
 import { getChatwootConversations, getDashboard, syncMetaAds, syncSupabaseLeads } from './services/api.js';
-import { phoneKeyBR } from './utils/phone.js';
+import { phoneKeyBR } from '../shared/phone.js';
 import { formatCurrency, formatNumber, formatPercent, formatRatio } from './utils/formatters.js';
 import { dateOnlyDaysAgo, todayDateOnly } from '../shared/date.js';
 import { useTheme } from './hooks/useTheme.js';
