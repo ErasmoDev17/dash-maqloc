@@ -9,8 +9,18 @@ const SUPABASE_LEAD_TABLES = [
 ];
 
 const SUPABASE_METRIC_TABLES = [
-  { name: 'metricas_google_ads', source: 'google', dateColumn: 'data_referencia', map: mapGoogleMetric }
+  { name: 'metricas_google_ads', source: 'google', dateColumn: 'data_referencia', map: mapGoogleMetric, keep: isDailyGoogleMetric }
 ];
+
+/**
+ * A tabela metricas_google_ads mistura linhas diarias e agregados semanais
+ * (tipo_periodo). Os semanais caem na mesma chave de upsert das diarias e
+ * inflavam os totais - so a linha diaria entra no dashboard.
+ * @param {{ tipo_periodo?: string }} row
+ */
+export function isDailyGoogleMetric(row) {
+  return !row.tipo_periodo || row.tipo_periodo === 'diario';
+}
 
 export async function syncSupabaseLeads(env, options = {}) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -134,11 +144,16 @@ async function syncSupabaseMetrics(env, { startDate, endDate }) {
 
   for (const table of SUPABASE_METRIC_TABLES) {
     const rows = await fetchSupabaseRows(env, table.name, { startDate, endDate, dateColumn: table.dateColumn });
-    const tableResult = { table: table.name, fetched: rows.length, saved: 0, errors: [] };
+    const tableResult = { table: table.name, fetched: rows.length, saved: 0, skipped: 0, errors: [] };
     totalFetched += rows.length;
 
     const prepared = [];
     for (const row of rows) {
+      if (table.keep && !table.keep(row)) {
+        tableResult.skipped += 1;
+        continue;
+      }
+
       try {
         const { statement } = prepareMetricUpsert(env.DB, table.map(row));
         prepared.push({ statement, sourceId: row.id });
@@ -317,7 +332,9 @@ export function mapOrganicLead(row) {
     ...row,
     external_id: `supabase:lead_organico:${row.id}`,
     origem: 'organico',
-    origem_detalhe: row.conversionSouce || row.souceApp || row.souce || 'WhatsApp organico',
+    // souce e o dispositivo do WhatsApp (android/ios/web), nao o canal de
+    // entrada - 'web' fazia o lead cair no canal Site na classificacao.
+    origem_detalhe: row.conversionSouce || row.souceApp || 'WhatsApp organico',
     nome: row.nome,
     telefone: row.telefone,
     created_at: row.created_at || row.data,

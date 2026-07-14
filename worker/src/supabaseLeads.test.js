@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSupabaseUrl, mapGoogleLead, mapGoogleMetric, mapMetaLead, mapOrganicLead } from './supabaseLeads.js';
+import { buildSupabaseUrl, isDailyGoogleMetric, mapGoogleLead, mapGoogleMetric, mapMetaLead, mapOrganicLead } from './supabaseLeads.js';
 
 describe('buildSupabaseUrl', () => {
   it('usa filtro gte/lte na primeira pagina (sem cursor)', () => {
@@ -94,6 +94,16 @@ describe('mapOrganicLead', () => {
     expect(lead.origem_detalhe).toBe('WhatsApp organico');
   });
 
+  it('ignora o dispositivo (souce) na origem_detalhe para nao classificar WhatsApp Web como Site', () => {
+    const lead = mapOrganicLead({ id: 9, telefone: '119', souce: 'web' });
+    expect(lead.origem_detalhe).toBe('WhatsApp organico');
+  });
+
+  it('mantem conversionSouce como origem_detalhe quando presente (ex.: UTM da bio)', () => {
+    const lead = mapOrganicLead({ id: 9, telefone: '119', souce: 'web', conversionSouce: 'instagram-bio' });
+    expect(lead.origem_detalhe).toBe('instagram-bio');
+  });
+
   it('nao deixa a linha bruta sobrescrever os campos calculados (item 2.9)', () => {
     const lead = mapOrganicLead({ id: 9, origem: 'valor-da-linha-bruta', raw_table: 'valor-da-linha-bruta' });
     expect(lead.origem).toBe('organico');
@@ -118,5 +128,16 @@ describe('mapGoogleMetric', () => {
     const metric = mapGoogleMetric({ platform: 'valor-da-linha-bruta', raw_table: 'valor-da-linha-bruta' });
     expect(metric.platform).toBe('google');
     expect(metric.raw_table).toBe('metricas_google_ads');
+  });
+});
+
+describe('isDailyGoogleMetric', () => {
+  it('mantem linhas diarias e linhas sem tipo_periodo', () => {
+    expect(isDailyGoogleMetric({ tipo_periodo: 'diario' })).toBe(true);
+    expect(isDailyGoogleMetric({})).toBe(true);
+  });
+
+  it('descarta agregados semanais para nao inflar os totais', () => {
+    expect(isDailyGoogleMetric({ tipo_periodo: 'semanal' })).toBe(false);
   });
 });
