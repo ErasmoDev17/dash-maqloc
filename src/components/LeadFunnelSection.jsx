@@ -50,7 +50,7 @@ function LeadFunnelSectionComponent({ funnel = [] }) {
         ))}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
+      <div className="grid gap-4 xl:grid-cols-[1.45fr_0.95fr]">
         <section className={cardCls} style={cardStyle}>
           <div className="mb-3">
             <h3 className="text-[14px] font-medium text-[var(--color-text-primary)]">Jornada dos Leads por Canal</h3>
