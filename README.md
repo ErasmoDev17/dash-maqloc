@@ -19,11 +19,20 @@ wrangler.jsonc             ConfiguraÃ§Ã£o do Worker e binding D1
 
 ## Dashboard
 
-- KPIs de investimento, leads, CPL, receita, ROAS e conversÃ£o.
-- EvoluÃ§Ã£o, funil, top anÃºncios Meta/Google e contatos recentes.
-- Leads orgÃ¢nicos vindos do WhatsApp.
-- CRM com contatos do Chatwoot.
-- AtualizaÃ§Ã£o automÃ¡tica a cada 7 segundos.
+Paginas e o que cada uma mostra:
+
+- **Dashboard (Visao Geral)**: funil de leads por canal no topo (Leads Recebidos, Iniciaram Conversa, Em Atendimento, Fecharam - com grafico de barras e tabela por canal de entrada), contatos por canal, evolucao, funil de aquisicao e a tabela Todos os Leads.
+- **Meta Ads e Google Ads**: KPIs de trafego (Impressoes, Alcance, Cliques, CPC, CPM, CTR, Frequencia), WhatsApp e Leads (Conversas Iniciadas, Custo por Conversas, Leads Chatwoot), Financeiro (Valor Usado, ROAS), tabela de leads do periodo e Top 10 anuncios.
+- **Leads Organicos**: contatos do WhatsApp direto e do link da bio do Instagram, com KPIs de Contatos Unicos, Convertidos, Perdidos e Receita.
+- **CRM**: conversas do Chatwoot em tempo real, com filtro por inbox.
+
+Comportamentos comuns:
+
+- A coluna Conversa das tabelas de leads abre a conversa correspondente no Chatwoot (casamento pelo telefone do lead; fallback para o link do WhatsApp).
+- O KPI "Iniciaram Conversa" do funil casa o telefone do lead com os contatos do Chatwoot no Worker (cache de 60s); "Em Atendimento" soma os status atendido, qualificado e agendado; "Fecharam" conta o status convertido.
+- Atualizacao automatica a cada 7 segundos.
+
+O historico de mudancas e melhorias do dashboard esta em `docs/changelog-dashboard.md`.
 
 ## Preparar Cloudflare
 
@@ -321,3 +330,9 @@ Mapeamento atual:
 - `lead_google_ads` vira origem `google`.
 - `lead_organico` vira origem `organico`.
 - A chave única fica como `supabase:nome_da_tabela:id`, evitando duplicidade em reprocessamentos.
+
+Regras de sincronizacao (validadas na auditoria de 13/07/2026):
+
+- Leads sem telefone sao descartados (telefone e obrigatorio na tabela `leads` do D1).
+- Em `lead_organico`, o campo `souce` guarda o dispositivo do WhatsApp (android/ios/web) e NAO entra na classificacao de canal - antes, leads do WhatsApp Web caiam indevidamente no canal Site. A UTM (`conversionSouce`), quando presente, e usada e permite classificar leads da bio do Instagram.
+- Em `metricas_google_ads`, somente linhas com `tipo_periodo = 'diario'` (ou sem o campo) sao importadas; agregados semanais/mensais sao descartados porque caiam na mesma chave de upsert das linhas diarias e inflavam gasto, cliques e conversoes. Recomendacao: o fluxo do n8n deve gravar apenas metricas diarias nessa tabela, sempre com `tipo_periodo` preenchido.
