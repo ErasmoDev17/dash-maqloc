@@ -32,7 +32,7 @@ function AcquisitionChartsComponent({ monthly = [], channels = [] }) {
   const total = channels.reduce((sum, item) => sum + Number(item.value || 0), 0);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1.45fr_0.95fr]">
+    <div className="grid gap-4 xl:grid-cols-2">
       <section className={cardCls} style={cardStyle}>
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
