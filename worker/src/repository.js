@@ -36,9 +36,9 @@ export async function getDashboard(db, filters, chatwootPhoneKeys = null) {
       google: buildTopAds(metrics, 'google')
     },
     leadFunnel: buildLeadFunnel(leads, chatwootPhoneKeys),
-    recentLeads: leads.slice(0, 8),
-    organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25),
-    leads: leads.slice(0, 100)
+    recentLeads: leads.slice(0, 8).map(mapLeadRow),
+    organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25).map(mapLeadRow),
+    leads: leads.slice(0, 100).map(mapLeadRow)
   };
 }
 
@@ -407,7 +407,9 @@ async function findLeads(db, platform, range) {
     ? statement.bind(range.start, endExclusive)
     : statement.bind(range.start, endExclusive, platform);
   const { results } = await query.all();
-  return results.map(mapLeadRow);
+  // Linhas cruas: as agregacoes (summary, funil) usam apenas colunas reais;
+  // o mapLeadRow (que parseia raw_payload) roda so nas fatias retornadas.
+  return results;
 }
 
 function parseJson(value) {

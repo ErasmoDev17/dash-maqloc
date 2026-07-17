@@ -36,7 +36,7 @@ const SUPABASE_SYNC_CRON = '30 8,14,21 * * *';
 const RECONCILIATION_CRON = '0 6 * * *';
 const LOG_RETENTION_DAYS = 90;
 
-const DASHBOARD_CACHE_TTL_MS = 7000;
+const DASHBOARD_CACHE_TTL_MS = 60000;
 const DASHBOARD_CACHE_MAX_ENTRIES = 50;
 const dashboardCache = new Map();
 

@@ -30,7 +30,7 @@ Comportamentos comuns:
 
 - A coluna Conversa das tabelas de leads abre a conversa correspondente no Chatwoot (casamento pelo telefone do lead; fallback para o link do WhatsApp).
 - O KPI "Iniciaram Conversa" do funil casa o telefone do lead com os contatos do Chatwoot no Worker (cache de 60s); "Em Atendimento" soma os status atendido, qualificado e agendado; "Fecharam" conta o status convertido.
-- Atualizacao automatica a cada 7 segundos.
+- Atualizacao automatica a cada 60 segundos (botao de atualizar para refresh imediato; apos sincronizar, o dashboard recarrega sozinho).
 
 O historico de mudancas e melhorias do dashboard esta em `docs/changelog-dashboard.md`.
 

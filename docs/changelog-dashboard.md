@@ -3,6 +3,25 @@
 Historico das mudancas e melhorias feitas no dashboard, mais recente primeiro.
 Cada item referencia o commit correspondente na branch `main`.
 
+## 2026-07-17
+
+### Performance e erro 1102 do Worker
+
+- **Atualizacao automatica de 7s para 60s**: o polling do dashboard e o cache
+  do Worker (`DASHBOARD_CACHE_TTL_MS`) passaram de 7s para 60s. O botao de
+  atualizar continua fazendo refresh imediato e, apos uma sincronizacao
+  manual, o dashboard recarrega sozinho.
+- **Menos CPU por requisicao no `GET /api/dashboard`**: `findLeads` devolve
+  as linhas cruas do D1 e o `mapLeadRow` (que parseia o `raw_payload` de
+  cada lead) roda apenas nas fatias retornadas ao frontend (ate ~133 linhas)
+  em vez de todos os leads do periodo. As agregacoes (summary, funil por
+  canal) usam somente colunas reais da tabela.
+- Contexto: com periodos personalizados longos (ex.: 3,5 meses na
+  ressincronizacao), o dashboard estourava o limite de CPU da Cloudflare
+  (erro 1102, "Worker exceeded resource limits"), exibido como "A
+  sincronizacao ficou pesada para o Worker". A sincronizacao em si concluia;
+  o erro vinha do carregamento do dashboard no periodo longo.
+
 ## 2026-07-13 e 2026-07-14
 
 ### Dashboard (Visao Geral)

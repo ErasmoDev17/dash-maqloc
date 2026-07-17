@@ -108,7 +108,7 @@ export default function App() {
     (signal) => getDashboard(params, signal),
     {
       enabled: activeView !== 'crm',
-      intervalMs: 7000,
+      intervalMs: 60000,
       deps: [activeView, params, refreshKey],
       isSameData: (prev, next) => prev?.updatedAt === next?.updatedAt
     }
@@ -372,7 +372,7 @@ export default function App() {
 
           <footer className="flex items-center gap-2 text-xs text-[var(--color-text-faint)]">
             <Settings2 size={13} />
-            <span>Atualizacao automatica a cada 7 segundos.</span>
+            <span>Atualizacao automatica a cada 60 segundos.</span>
           </footer>
         </section>
       </main>
