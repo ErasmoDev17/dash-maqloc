@@ -1,11 +1,12 @@
 import { KpiCard } from '../components/KpiCard.jsx';
 import { LeadsTable } from '../components/LeadsTable.jsx';
 
-export default function OrganicView({ kpis, data, chatwootUrlByPhone }) {
+export default function OrganicView({ originKpis, kpis, data, chatwootUrlByPhone }) {
   return (
     <>
-      <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:grid-cols-4">
-        {kpis.map((item) => <KpiCard key={item.label} {...item} compact />)}
+      <div className="space-y-3">
+        <KpiGroup title="Origem do Contato" items={originKpis} />
+        <KpiGroup title="Resultados" items={kpis} />
       </div>
       <LeadsTable
         title="Leads Whatsapp"
@@ -14,5 +15,16 @@ export default function OrganicView({ kpis, data, chatwootUrlByPhone }) {
         chatwootUrlByPhone={chatwootUrlByPhone}
       />
     </>
+  );
+}
+
+function KpiGroup({ title, items }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">{title}</h3>
+      <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:grid-cols-4">
+        {items.map((item) => <KpiCard key={item.label} {...item} compact />)}
+      </div>
+    </section>
   );
 }

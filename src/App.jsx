@@ -195,6 +195,15 @@ export default function App() {
     { label: 'Custo por Conversas', value: formatCurrency(summary.metaConversations ? summary.spend / summary.metaConversations : 0), detail: 'Valor usado / conversas', tone: 'blue' },
     { label: 'Leads Chatwoot',      value: formatNumber(summary.leadsChatwoot),     detail: 'Contatos reais',        tone: 'yellow' }
   ], [summary, platformFullLabel]);
+  const organicOriginKpis = useMemo(() => {
+    const funnel = data?.leadFunnel || [];
+    const arrivedByChannel = (channel) => funnel.find((row) => row.channel === channel)?.arrived || 0;
+    return [
+      { label: 'Leads Whatsapp',      value: formatNumber(arrivedByChannel('whatsapp')),  detail: 'Whatsapp direto', tone: 'green'  },
+      { label: 'Leads Bio Instagram', value: formatNumber(arrivedByChannel('instagram')), detail: 'UTM da bio do Instagram', tone: 'blue'   },
+      { label: 'Leads Site',          value: formatNumber(arrivedByChannel('site')),      detail: 'UTM do site', tone: 'yellow' }
+    ];
+  }, [data]);
   const organicKpis = useMemo(() => [
     { label: 'Contatos Unicos', value: formatNumber(summary.leadsChatwoot), detail: 'Telefones distintos no periodo', tone: 'green'  },
     { label: 'Convertidos',     value: formatNumber((data?.leads || []).filter((lead) => lead.status === 'convertido').length), detail: 'Leads com status convertido', tone: 'blue'   },
@@ -362,7 +371,7 @@ export default function App() {
             )}
 
             {activeView === 'organico' && (
-              <OrganicView kpis={organicKpis} data={data} chatwootUrlByPhone={chatwootUrlByPhone} />
+              <OrganicView originKpis={organicOriginKpis} kpis={organicKpis} data={data} chatwootUrlByPhone={chatwootUrlByPhone} />
             )}
 
             {activeView === 'crm' && (
