@@ -155,7 +155,7 @@ export function buildFunnel(metrics) {
     { stage: 'Cliques', meta: meta.clicks, google: google.clicks, total: meta.clicks + google.clicks },
     { stage: 'Conversas', meta: meta.conversations, google: google.conversations, total: totalConversations },
     {
-      stage: 'Custo por Conversao',
+      stage: 'Custo por Conversas',
       meta: metaCostPerConversion,
       google: googleCostPerConversion,
       total: totalConversations ? totalSpend / totalConversations : 0,

@@ -150,39 +150,39 @@ describe('buildFunnel', () => {
     expect(conversas.google).toBe(3);
   });
 
-  it('retorna as etapas na ordem Impressoes, Alcance, Cliques, Conversas, Custo por Conversao com o total somado', () => {
+  it('retorna as etapas na ordem Impressoes, Alcance, Cliques, Conversas, Custo por Conversas com o total somado', () => {
     const metrics = [
       { platform: 'meta', impressions: 1000, reach: 500, clicks: 50, conversions: 5 },
       { platform: 'google', impressions: 800, reach: 400, clicks: 30, conversions: 3 }
     ];
     const funnel = buildFunnel(metrics);
 
-    expect(funnel.map((f) => f.stage)).toEqual(['Impressoes', 'Alcance', 'Cliques', 'Conversas', 'Custo por Conversao']);
+    expect(funnel.map((f) => f.stage)).toEqual(['Impressoes', 'Alcance', 'Cliques', 'Conversas', 'Custo por Conversas']);
     expect(funnel.find((f) => f.stage === 'Impressoes').total).toBe(1800);
     expect(funnel.find((f) => f.stage === 'Alcance').total).toBe(900);
   });
 
-  it('calcula o custo por conversao por plataforma (gasto / conversoes) e marca isCurrency', () => {
+  it('calcula o custo por conversas por plataforma (gasto / conversoes) e marca isCurrency', () => {
     const metrics = [
       { platform: 'meta', spend: 100, conversions: 5 },
       { platform: 'google', spend: 60, conversions: 3 }
     ];
     const funnel = buildFunnel(metrics);
-    const custoPorConversao = funnel.find((f) => f.stage === 'Custo por Conversao');
+    const custoPorConversas = funnel.find((f) => f.stage === 'Custo por Conversas');
 
-    expect(custoPorConversao.meta).toBe(20);
-    expect(custoPorConversao.google).toBe(20);
-    expect(custoPorConversao.total).toBeCloseTo(20);
-    expect(custoPorConversao.isCurrency).toBe(true);
+    expect(custoPorConversas.meta).toBe(20);
+    expect(custoPorConversas.google).toBe(20);
+    expect(custoPorConversas.total).toBeCloseTo(20);
+    expect(custoPorConversas.isCurrency).toBe(true);
   });
 
   it('nao divide por zero quando nao ha conversoes', () => {
     const metrics = [{ platform: 'meta', spend: 100, conversions: 0 }];
     const funnel = buildFunnel(metrics);
-    const custoPorConversao = funnel.find((f) => f.stage === 'Custo por Conversao');
+    const custoPorConversas = funnel.find((f) => f.stage === 'Custo por Conversas');
 
-    expect(custoPorConversao.meta).toBe(0);
-    expect(custoPorConversao.total).toBe(0);
+    expect(custoPorConversas.meta).toBe(0);
+    expect(custoPorConversas.total).toBe(0);
   });
 });
 
