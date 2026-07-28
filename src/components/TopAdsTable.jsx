@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { formatCurrency, formatNumber } from '../utils/formatters.js';
 import { TableCard } from './TableCard.jsx';
 
-function TopAdsTableComponent({ title, platform, rows }) {
+function TopAdsTableComponent({ title, platform, rows, totalConversations }) {
   const isGoogle = platform === 'google';
   const cols = isGoogle
     ? ['Campanha', 'Grupo de Anuncio', 'Anuncio', 'Palavra-Chave', 'Conversas']
@@ -12,7 +12,15 @@ function TopAdsTableComponent({ title, platform, rows }) {
     <TableCard
       title={title}
       description={isGoogle ? 'Campanha, grupo, anuncio e palavra-chave' : 'Campanha, conjunto e anuncio'}
-      headerExtra={<span className="h-2.5 w-2.5 rounded-full" style={{ background: isGoogle ? '#4A90D9' : '#F97316' }} />}
+      headerExtra={
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <p className="text-[10px] uppercase tracking-wide text-[var(--color-text-faint)]">Total de Conversas</p>
+            <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">{totalConversations}</p>
+          </div>
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: isGoogle ? '#4A90D9' : '#F97316' }} />
+        </div>
+      }
     >
       <div className="overflow-x-auto">
         <table className="min-w-full text-left">

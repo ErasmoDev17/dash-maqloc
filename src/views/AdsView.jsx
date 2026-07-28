@@ -4,6 +4,7 @@ import { TopAdsTable } from '../components/TopAdsTable.jsx';
 
 export default function AdsView({ activeView, trafficKpis, leadKpis, financialKpis, data, chatwootUrlByPhone }) {
   const platformLabel = activeView === 'meta' ? 'Meta Ads' : 'Google Ads';
+  const totalConversations = leadKpis.find((item) => item.label === 'Conversas Iniciadas')?.value ?? '0';
 
   return (
     <>
@@ -18,6 +19,7 @@ export default function AdsView({ activeView, trafficKpis, leadKpis, financialKp
         title={`Top 10 ${platformLabel}`}
         platform={activeView}
         rows={data?.topAds?.[activeView] || []}
+        totalConversations={totalConversations}
       />
     </>
   );
