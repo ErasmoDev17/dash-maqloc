@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildEvolution, buildFunnel, buildLeadFunnel, buildTopAds, calculateSummary, getActionValue, getDateRange } from './metrics.js';
+import { buildCrmMetrics, buildEvolution, buildFunnel, buildLeadFunnel, buildTopAds, calculateSummary, getActionValue, getDateRange } from './metrics.js';
 import { phoneKeyBR } from '../../shared/phone.js';
 import { dateOnlyDaysAgo, todayDateOnly } from '../../shared/date.js';
 
@@ -240,5 +240,67 @@ describe('buildLeadFunnel', () => {
     const whatsapp = funnel.find((row) => row.channel === 'whatsapp');
 
     expect(whatsapp.arrived).toBe(1);
+  });
+});
+
+describe('buildCrmMetrics', () => {
+  it('conta qualificados como qualificado, agendado ou convertido', () => {
+    const leads = [
+      { status: 'novo', telefone: '1' },
+      { status: 'atendido', telefone: '2' },
+      { status: 'qualificado', telefone: '3' },
+      { status: 'agendado', telefone: '4' },
+      { status: 'convertido', telefone: '5' },
+      { status: 'perdido', telefone: '6' }
+    ];
+    const crm = buildCrmMetrics(leads, 300);
+
+    expect(crm.qualifiedCount).toBe(3);
+    expect(crm.cplq).toBeCloseTo(100);
+  });
+
+  it('soma receita apenas dos negocios ganhos (convertido), 1x por telefone distinto', () => {
+    const leads = [
+      { status: 'convertido', telefone: '111', valor_venda: 500 },
+      { status: 'convertido', telefone: '111', valor_venda: 999 },
+      { status: 'convertido', telefone: '222', valor_venda: 300 },
+      { status: 'perdido', telefone: '333', valor_venda: 700 }
+    ];
+    const crm = buildCrmMetrics(leads, 200);
+
+    expect(crm.revenue).toBe(800);
+  });
+
+  it('calcula roi como (receita - investimento) / investimento', () => {
+    const leads = [{ status: 'convertido', telefone: '1', valor_venda: 300 }];
+    const crm = buildCrmMetrics(leads, 100);
+
+    expect(crm.roi).toBeCloseTo(2);
+  });
+
+  it('soma oportunidades em aberto (status ainda nao fechado) e ignora convertido/perdido', () => {
+    const leads = [
+      { status: 'novo', telefone: '1', valor_venda: 100 },
+      { status: 'atendido', telefone: '2', valor_venda: 200 },
+      { status: 'qualificado', telefone: '3', valor_venda: 300 },
+      { status: 'agendado', telefone: '4', valor_venda: 400 },
+      { status: 'convertido', telefone: '5', valor_venda: 500 },
+      { status: 'perdido', telefone: '6', valor_venda: 600 }
+    ];
+    const crm = buildCrmMetrics(leads, 0);
+
+    expect(crm.openValue).toBe(1000);
+  });
+
+  it('zera cplq e roi quando nao ha investimento (ex.: Link da Bio)', () => {
+    const leads = [
+      { status: 'qualificado', telefone: '1' },
+      { status: 'convertido', telefone: '2', valor_venda: 500 }
+    ];
+    const crm = buildCrmMetrics(leads, 0);
+
+    expect(crm.cplq).toBe(0);
+    expect(crm.roi).toBe(0);
+    expect(crm.revenue).toBe(500);
   });
 });

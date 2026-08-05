@@ -1,4 +1,5 @@
 import {
+  buildCrmMetrics,
   buildEvolution,
   buildFunnel,
   buildLeadFunnel,
@@ -21,12 +22,13 @@ export async function getDashboard(db, filters, chatwootPhoneKeys = null) {
     findAcquisitionMonthly(db),
     findAcquisitionChannels(db, range)
   ]);
+  const summary = calculateSummary(metrics, leads);
 
   return {
     updatedAt: latestUpdatedAt(metrics, leads),
     filters: { ...filters, ...range },
     setupWarnings: [],
-    summary: calculateSummary(metrics, leads),
+    summary,
     evolution: buildEvolution(metrics),
     funnel: buildFunnel(metrics),
     acquisitionMonthly,
@@ -36,10 +38,23 @@ export async function getDashboard(db, filters, chatwootPhoneKeys = null) {
       google: buildTopAds(metrics, 'google')
     },
     leadFunnel: buildLeadFunnel(leads, chatwootPhoneKeys),
+    crmMetrics: buildCrmMetricsForPlatform(filters.platform, leads, summary.spend),
     recentLeads: leads.slice(0, 8).map(mapLeadRow),
     organicLeads: leads.filter((lead) => lead.origem === 'organico').slice(0, 25).map(mapLeadRow),
     leads: leads.slice(0, 100).map(mapLeadRow)
   };
+}
+
+/**
+ * CPLQ/Receita Gerada/ROI/Oportunidades em Aberto (item pedido pelo cliente
+ * em 05/08) so fazem sentido por canal com investimento (Meta, Google) ou
+ * para o Link da Bio (Instagram) dentro dos leads organicos. Fora desses
+ * filtros de plataforma, retorna null (Dashboard geral e CRM nao usam isso).
+ */
+function buildCrmMetricsForPlatform(platform, leads, spend) {
+  if (platform === 'meta' || platform === 'google') return buildCrmMetrics(leads, spend);
+  if (platform === 'organico') return buildCrmMetrics(leads.filter((lead) => lead.channel === 'instagram'), 0);
+  return null;
 }
 
 function latestUpdatedAt(metrics, leads) {

@@ -204,17 +204,29 @@ export default function App() {
       { label: 'Leads Site',          value: formatNumber(arrivedByChannel('site')),      detail: 'UTM do site', tone: 'yellow' }
     ];
   }, [data]);
-  const organicKpis = useMemo(() => [
-    { label: 'Contatos Unicos', value: formatNumber(summary.leadsChatwoot), detail: 'Telefones distintos no periodo', tone: 'green'  },
-    { label: 'Convertidos',     value: formatNumber((data?.leads || []).filter((lead) => lead.status === 'convertido').length), detail: 'Leads com status convertido', tone: 'blue'   },
-    { label: 'Perdidos',        value: formatNumber((data?.leads || []).filter((lead) => lead.status === 'perdido').length), detail: 'Leads com status perdido', tone: 'red'    },
-    { label: 'Receita',         value: formatCurrency(summary.revenue),    detail: 'Valor de venda fechado no Chatwoot', tone: 'yellow' }
-  ], [summary, data]);
-  const financialKpis = useMemo(() => [
-    { label: 'Valor Usado', value: formatCurrency(summary.spend),    detail: 'Total gasto em anuncios', tone: 'red'    },
-    { label: `ROAS ${platformShortLabel}`, value: formatRatio(summary.roasMeta), detail: `Retorno atribuido ${platformShortLabel}`, tone: 'blue'   },
-    { label: 'ROAS Real',   value: formatRatio(summary.roasReal),    detail: 'Receita / valor usado',    tone: 'yellow' }
-  ], [summary, platformShortLabel]);
+  const organicKpis = useMemo(() => {
+    const crm = data?.crmMetrics;
+    return [
+      { label: 'Contatos Unicos', value: formatNumber(summary.leadsChatwoot), detail: 'Telefones distintos no periodo', tone: 'green'  },
+      { label: 'Convertidos',     value: formatNumber((data?.leads || []).filter((lead) => lead.status === 'convertido').length), detail: 'Leads com status convertido', tone: 'blue'   },
+      { label: 'Perdidos',        value: formatNumber((data?.leads || []).filter((lead) => lead.status === 'perdido').length), detail: 'Leads com status perdido', tone: 'red'    },
+      { label: 'Receita',         value: formatCurrency(summary.revenue),    detail: 'Valor de venda fechado no Chatwoot', tone: 'yellow' },
+      { label: 'Receita Bio Instagram', value: formatCurrency(crm?.revenue || 0), detail: 'Negocios ganhos via Instagram', tone: 'green' },
+      { label: 'Oportunidades Abertas Bio', value: formatCurrency(crm?.openValue || 0), detail: 'Negocios em aberto via Instagram', tone: 'blue' }
+    ];
+  }, [summary, data]);
+  const financialKpis = useMemo(() => {
+    const crm = data?.crmMetrics;
+    return [
+      { label: 'Valor Usado', value: formatCurrency(summary.spend),    detail: 'Total gasto em anuncios', tone: 'red'    },
+      { label: `ROAS ${platformShortLabel}`, value: formatRatio(summary.roasMeta), detail: `Retorno atribuido ${platformShortLabel}`, tone: 'blue'   },
+      { label: 'ROAS Real',   value: formatRatio(summary.roasReal),    detail: 'Receita / valor usado',    tone: 'yellow' },
+      { label: 'Custo por Lead Qualificado', value: formatCurrency(crm?.cplq || 0), detail: 'Investimento / leads qualificados', tone: 'red' },
+      { label: 'Receita Gerada', value: formatCurrency(crm?.revenue || 0), detail: 'Negocios ganhos no periodo', tone: 'green' },
+      { label: 'ROI', value: formatPercent((crm?.roi || 0) * 100), detail: 'Retorno sobre investimento', tone: 'blue' },
+      { label: 'Oportunidades em Aberto', value: formatCurrency(crm?.openValue || 0), detail: 'Negocios em aberto no pipeline', tone: 'yellow' }
+    ];
+  }, [summary, platformShortLabel, data]);
   const inputCls = 'h-10 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] px-3 text-sm text-[var(--color-text-primary)] shadow-sm outline-none transition focus:border-[#F97316]/60 focus:ring-2 focus:ring-[#F97316]/10 sm:min-w-32';
   const iconBtnCls = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] text-[var(--color-text-muted)] transition hover:border-[#F97316]/40 hover:text-[#F97316]';
   const primaryBtnCls = 'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#F97316] bg-[#F97316] px-3 text-sm font-semibold text-[#0D0D0F] shadow-sm transition hover:bg-[#FB923C] disabled:cursor-not-allowed disabled:opacity-60';

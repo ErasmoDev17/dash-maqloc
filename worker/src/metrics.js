@@ -117,6 +117,33 @@ function sumRevenueByDistinctPhone(leads) {
   return [...revenueByPhone.values()].reduce((sum, value) => sum + value, 0);
 }
 
+const QUALIFIED_LEAD_STATUSES = ['qualificado', 'agendado', 'convertido'];
+const OPEN_OPPORTUNITY_STATUSES = ['novo', 'atendido', 'qualificado', 'agendado'];
+
+/**
+ * CPLQ, Receita Gerada, ROI e Valor de Oportunidades em Aberto de um canal
+ * (pedido do cliente em 05/08). "Qualificado" conta leads que atingiram ou
+ * passaram da etapa qualificado (qualificado, agendado ou convertido).
+ * Receita e valor em aberto somam o valor_venda 1x por telefone distinto,
+ * igual ao card Receita ja existente. spend = 0 (canais sem investimento em
+ * anuncios, ex.: Link da Bio) zera cplq e roi.
+ * @param {Array<{ status?: string, telefone?: string, valor_venda?: number }>} leads
+ * @param {number} spend
+ */
+export function buildCrmMetrics(leads, spend) {
+  const qualifiedCount = leads.filter((lead) => QUALIFIED_LEAD_STATUSES.includes(lead.status)).length;
+  const revenue = sumRevenueByDistinctPhone(leads.filter((lead) => lead.status === 'convertido'));
+  const openValue = sumRevenueByDistinctPhone(leads.filter((lead) => OPEN_OPPORTUNITY_STATUSES.includes(lead.status)));
+
+  return {
+    qualifiedCount,
+    cplq: qualifiedCount ? spend / qualifiedCount : 0,
+    revenue,
+    roi: spend ? (revenue - spend) / spend : 0,
+    openValue
+  };
+}
+
 export function buildEvolution(metrics) {
   const values = new Map();
 
