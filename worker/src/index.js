@@ -32,12 +32,13 @@ const AUTHENTICATED_EMAILS = [
 ];
 
 const D1_BACKUP_CRON = '0 5 * * *';
-// Roda todo hora cheia e meia (xx:30 UTC); o valor de venda do Chatwoot e
+// Roda a cada 30 min (xx:00 e xx:30 UTC); o valor de venda do Chatwoot e
 // sincronizado em toda execucao, o sync de leads do Supabase so nos horarios
-// abaixo (evita multiplicar por 24 a carga externa no Supabase sem
-// necessidade, ja que leads novos nao chegam a esse ritmo).
-const CHATWOOT_REVENUE_CRON = '30 * * * *';
+// abaixo (evita multiplicar a carga externa no Supabase sem necessidade, ja
+// que leads novos nao chegam a esse ritmo).
+const CHATWOOT_REVENUE_CRON = '*/30 * * * *';
 const SUPABASE_SYNC_HOURS = [8, 14, 21];
+const SUPABASE_SYNC_MINUTE = 30;
 const RECONCILIATION_CRON = '0 6 * * *';
 const LOG_RETENTION_DAYS = 90;
 
@@ -110,8 +111,8 @@ export default Sentry.withSentry(
     }
     if (controller.cron === CHATWOOT_REVENUE_CRON) {
       ctx.waitUntil(runChatwootRevenueSync(env));
-      const hour = new Date(controller.scheduledTime).getUTCHours();
-      if (SUPABASE_SYNC_HOURS.includes(hour)) {
+      const scheduled = new Date(controller.scheduledTime);
+      if (scheduled.getUTCMinutes() === SUPABASE_SYNC_MINUTE && SUPABASE_SYNC_HOURS.includes(scheduled.getUTCHours())) {
         ctx.waitUntil(runSupabaseSync(env));
       }
       return;
