@@ -191,8 +191,12 @@ export default function App() {
     { label: 'CPC',        value: formatCurrency(summary.cpc),       detail: 'Custo por clique',     tone: 'yellow' },
     { label: 'CPM',        value: formatCurrency(summary.cpm),       detail: 'Custo por mil',        tone: 'red'    },
     { label: 'CTR',        value: formatPercent(summary.ctr),        detail: 'Cliques / impressoes', tone: 'blue'   },
-    { label: 'Frequencia', value: `${formatRatio(summary.frequency)}x`, detail: 'Impressoes / alcance', tone: 'blue' }
-  ], [summary]);
+    // Frequencia (impressoes/alcance) nao vem do Supabase para Google Ads,
+    // entao so faz sentido mostrar na aba Meta.
+    ...(activeView === 'google' ? [] : [
+      { label: 'Frequencia', value: `${formatRatio(summary.frequency)}x`, detail: 'Impressoes / alcance', tone: 'blue' }
+    ])
+  ], [summary, activeView]);
   const leadKpis = useMemo(() => [
     { label: 'Conversas Iniciadas', value: formatNumber(summary.metaConversations), detail: `Eventos ${platformFullLabel}`, tone: 'green'  },
     { label: 'Custo por Conversas', value: formatCurrency(summary.metaConversations ? summary.spend / summary.metaConversations : 0), detail: 'Valor usado / conversas', tone: 'blue' },
