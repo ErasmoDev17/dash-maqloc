@@ -194,6 +194,15 @@ export default Sentry.withSentry(
 
         return json(result, 200, corsOrigin);
       }
+
+      if (request.method === 'POST' && url.pathname === '/api/chatwoot/revenue/sync') {
+        await assertRateLimit(request, env.RATE_LIMITER_SYNC);
+        await assertSupabaseSyncAccess(request, env);
+        const result = await runChatwootRevenueSync(env, { mode: 'manual' });
+
+        return json(result, 200, corsOrigin);
+      }
+
       if (request.method === 'POST' && url.pathname === '/api/ingest/n8n/lead') {
         await assertRateLimit(request, env.RATE_LIMITER_INGEST);
         assertIngestAuthorization(request, env);
@@ -317,15 +326,16 @@ async function runSupabaseSync(env) {
   }
 }
 
-async function runChatwootRevenueSync(env) {
+async function runChatwootRevenueSync(env, options = {}) {
   const startedAt = Date.now();
+  const mode = options.mode || 'scheduled';
 
   try {
     const result = await syncChatwootRevenue(env);
 
     await safeInsertMetaSyncLog(env.DB, {
       source: 'chatwoot-revenue',
-      mode: 'scheduled',
+      mode,
       status: 'success',
       synced: result.matched,
       duration_ms: Date.now() - startedAt,
@@ -336,7 +346,7 @@ async function runChatwootRevenueSync(env) {
   } catch (error) {
     await safeInsertMetaSyncLog(env.DB, {
       source: 'chatwoot-revenue',
-      mode: 'scheduled',
+      mode,
       status: 'error',
       synced: 0,
       duration_ms: Date.now() - startedAt,

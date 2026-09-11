@@ -74,6 +74,10 @@ export function syncSupabaseLeads(params = {}) {
   return request(`/supabase/leads/sync${search ? `?${search}` : ''}`, { method: 'POST' });
 }
 
+export function syncChatwootRevenue() {
+  return request('/chatwoot/revenue/sync', { method: 'POST' });
+}
+
 function formatApiError(message, status) {
   const text = String(message || '').trim();
 

@@ -10,7 +10,7 @@ import {
   Sprout,
   Sun
 } from 'lucide-react';
-import { getChatwootConversations, getDashboard, syncMetaAds, syncSupabaseLeads } from './services/api.js';
+import { getChatwootConversations, getDashboard, syncChatwootRevenue, syncMetaAds, syncSupabaseLeads } from './services/api.js';
 import { phoneKeyBR } from '../shared/phone.js';
 import { formatCurrency, formatNumber, formatPercent, formatRatio } from './utils/formatters.js';
 import { dateOnlyDaysAgo, todayDateOnly } from '../shared/date.js';
@@ -169,8 +169,12 @@ export default function App() {
       setSyncingSupabase(true);
       setSyncError('');
       setSyncMessage('');
-      const result = await syncSupabaseLeads(getSyncDateRange(period, customRange));
-      setSyncMessage(`Dados do Supabase sincronizados: ${formatNumber(result.synced)} leads e ${formatNumber(result.metricsSynced || 0)} metricas salvas.`);
+      const [result, revenueResult] = await Promise.all([
+        syncSupabaseLeads(getSyncDateRange(period, customRange)),
+        syncChatwootRevenue().catch(() => null)
+      ]);
+      const revenueSuffix = revenueResult ? ` e ${formatNumber(revenueResult.matched)} valor(es) de venda do Chatwoot atualizados` : '';
+      setSyncMessage(`Dados do Supabase sincronizados: ${formatNumber(result.synced)} leads e ${formatNumber(result.metricsSynced || 0)} metricas salvas${revenueSuffix}.`);
       setRefreshKey((k) => k + 1);
     } catch (err) {
       setSyncError(err.message || 'Erro ao sincronizar dados do Supabase.');

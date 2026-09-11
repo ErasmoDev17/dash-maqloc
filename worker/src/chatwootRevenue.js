@@ -11,12 +11,13 @@ export async function syncChatwootRevenue(env) {
   const headers = { api_access_token: env.CHATWOOT_API_ACCESS_TOKEN };
   const base = `${env.CHATWOOT_BASE_URL}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}`;
 
-  const [openConversations, resolvedConversations] = await Promise.all([
+  const [openConversations, pendingConversations, resolvedConversations] = await Promise.all([
     fetchAllConversations(`${base}/conversations?status=open`, headers),
+    fetchAllConversations(`${base}/conversations?status=pending`, headers),
     fetchAllConversations(`${base}/conversations?status=resolved`, headers)
   ]);
 
-  const conversations = [...openConversations, ...resolvedConversations];
+  const conversations = [...openConversations, ...pendingConversations, ...resolvedConversations];
   let matched = 0;
   let unmatched = 0;
 
