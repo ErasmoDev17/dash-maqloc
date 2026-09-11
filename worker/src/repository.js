@@ -16,11 +16,15 @@ import { CHANNEL_COLORS, CHANNEL_LABELS } from '../../shared/constants.js';
 
 export async function getDashboard(db, filters, chatwootPhoneKeys = null) {
   const range = getDateRange(filters);
+  // acquisitionMonthly/acquisitionChannels so alimentam os graficos do
+  // Dashboard geral (DashboardView.jsx); nas abas Meta/Google/Organico esse
+  // resultado e descartado, entao evitamos os 2 scans extras em leads.
+  const isGeneralView = filters.platform === 'all';
   const [metrics, leads, acquisitionMonthly, acquisitionChannels] = await Promise.all([
     findMetrics(db, filters.platform, range),
     findLeads(db, filters.platform, range),
-    findAcquisitionMonthly(db),
-    findAcquisitionChannels(db, range)
+    isGeneralView ? findAcquisitionMonthly(db) : Promise.resolve([]),
+    isGeneralView ? findAcquisitionChannels(db, range) : Promise.resolve([])
   ]);
   const summary = calculateSummary(metrics, leads);
 
