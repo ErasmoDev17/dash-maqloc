@@ -179,7 +179,6 @@ export default function App() {
     }
   }
   const summary = useMemo(() => data?.summary || {}, [data]);
-  const platformShortLabel = activeView === 'google' ? 'Google' : 'Meta';
   const platformFullLabel = activeView === 'google' ? 'Google Ads' : 'Meta Ads';
   const trafficKpis = useMemo(() => [
     { label: 'Impressoes', value: formatNumber(summary.impressions), detail: 'Total de impressoes',  tone: 'green'  },
@@ -219,14 +218,13 @@ export default function App() {
     const crm = data?.crmMetrics;
     return [
       { label: 'Valor Usado', value: formatCurrency(summary.spend),    detail: 'Total gasto em anuncios', tone: 'red'    },
-      { label: `ROAS ${platformShortLabel}`, value: formatRatio(summary.roasMeta), detail: `Retorno atribuido ${platformShortLabel}`, tone: 'blue'   },
       { label: 'ROAS Real',   value: formatRatio(summary.roasReal),    detail: 'Receita / valor usado',    tone: 'yellow' },
       { label: 'Custo por Lead Qualificado', value: formatCurrency(crm?.cplq || 0), detail: 'Investimento / leads qualificados', tone: 'red' },
       { label: 'Receita Gerada', value: formatCurrency(crm?.revenue || 0), detail: 'Negocios ganhos no periodo', tone: 'green' },
       { label: 'ROI', value: formatPercent((crm?.roi || 0) * 100), detail: 'Retorno sobre investimento', tone: 'blue' },
       { label: 'Oportunidades em Aberto', value: formatCurrency(crm?.openValue || 0), detail: 'Negocios em aberto no pipeline', tone: 'yellow' }
     ];
-  }, [summary, platformShortLabel, data]);
+  }, [summary, data]);
   const inputCls = 'h-10 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] px-3 text-sm text-[var(--color-text-primary)] shadow-sm outline-none transition focus:border-[#F97316]/60 focus:ring-2 focus:ring-[#F97316]/10 sm:min-w-32';
   const iconBtnCls = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] text-[var(--color-text-muted)] transition hover:border-[#F97316]/40 hover:text-[#F97316]';
   const primaryBtnCls = 'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#F97316] bg-[#F97316] px-3 text-sm font-semibold text-[#0D0D0F] shadow-sm transition hover:bg-[#FB923C] disabled:cursor-not-allowed disabled:opacity-60';
